@@ -12,7 +12,7 @@
 .page-title {
   font-size: 32px;
   font-weight: 800;
-  color: #f0f6fc;
+  color: var(--color-text);
   letter-spacing: -0.8px;
   display: flex;
   align-items: center;
@@ -20,7 +20,7 @@
 }
 
 .page-subtitle {
-  color: #8b949e;
+  color: var(--color-text-subtle);
   font-size: 15px;
   margin-top: 4px;
 }
@@ -34,16 +34,17 @@
 }
 
 .stat-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 24px;
+  box-shadow: var(--shadow-card);
 }
 
 .stat-label {
   font-size: 12px;
   font-weight: 700;
-  color: #8b949e;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -51,23 +52,24 @@
 .stat-value {
   font-size: 28px;
   font-weight: 800;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-top: 8px;
 }
 
 /* Form Section */
 .form-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 16px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 32px;
   margin-bottom: 40px;
+  box-shadow: var(--shadow-card);
 }
 
 .form-title {
   font-size: 18px;
   font-weight: 700;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-bottom: 20px;
 }
 
@@ -85,25 +87,27 @@
 }
 
 .resource-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   transition: all 0.2s;
+  box-shadow: var(--shadow-card);
 }
 
 .resource-card:hover {
-  border-color: #444c56;
-  background-color: #1c2128;
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .resource-name {
   font-size: 16px;
   font-weight: 700;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-bottom: 16px;
 }
 
@@ -115,18 +119,19 @@
 /* Admin Elements */
 .input-admin {
   flex: 1;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 10px 16px;
-  color: #f0f6fc;
+  color: var(--color-text);
   font-size: 14px;
   transition: border-color 0.2s;
 }
 
 .input-admin:focus {
-  border-color: #2caea9;
+  border-color: var(--color-primary);
   outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-light);
 }
 
 .btn-admin-action {
@@ -143,17 +148,47 @@
   border: 1px solid transparent;
 }
 
-.btn-edit { background: #21262d; color: #c9d1d9; border-color: #30363d; }
-.btn-edit:hover { background: #30363d; color: #f0f6fc; }
+.btn-edit {
+  background: var(--bg-surface-alt);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
 
-.btn-delete { background: rgba(248, 81, 73, 0.1); color: #f85149; border-color: rgba(248, 81, 73, 0.2); }
-.btn-delete:hover { background: #f85149; color: #ffffff; }
+.btn-edit:hover {
+  background: var(--bg-surface-hover);
+  border-color: #cbd5e1;
+}
 
-.btn-save { background: #2caea9; color: #ffffff; }
-.btn-save:hover { background: #238f8a; }
+.btn-delete {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: rgba(218, 54, 51, 0.2);
+}
 
-.btn-cancel { background: #21262d; color: #8b949e; }
-.btn-cancel:hover { color: #f0f6fc; }
+.btn-delete:hover {
+  background: var(--color-danger);
+  color: #ffffff;
+}
+
+.btn-save {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.btn-save:hover {
+  background: var(--color-primary-hover);
+}
+
+.btn-cancel {
+  background: var(--bg-surface-alt);
+  color: var(--color-text-subtle);
+  border-color: var(--color-border);
+}
+
+.btn-cancel:hover {
+  color: var(--color-text);
+  background: var(--bg-surface-hover);
+}
 
 /* Feedback */
 .alert-premium {
@@ -168,5 +203,14 @@
   border: 1px solid transparent;
 }
 
-.alert-success { background: rgba(44, 174, 169, 0.1); border-color: rgba(44, 174, 169, 0.2); color: #2caea9; }
-.alert-error { background: rgba(248, 81, 73, 0.1); border-color: rgba(248, 81, 73, 0.2); color: #f85149; }
+.alert-success {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
+}
+
+.alert-error {
+  background: var(--color-danger-bg);
+  border-color: rgba(218, 54, 51, 0.2);
+  color: var(--color-danger);
+}

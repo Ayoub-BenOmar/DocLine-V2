@@ -24,7 +24,7 @@
   <div *ngIf="!loading" class="space-y-8">
 
     <!-- Top Cities & Specialties Combined Section -->
-    <section class="bg-slate-800 rounded-lg border border-slate-700 p-8">
+    <section class="bg-white rounded-xl border border-[#e2e8f0] shadow-sm p-8">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <!-- Top Cities -->
         <div>
@@ -34,14 +34,14 @@
           </h2>
 
           <div *ngIf="getTopCities().length > 0" class="space-y-4">
-            <div *ngFor="let city of getTopCities(); let i = index" class="bg-slate-700/50 rounded-lg p-4 border border-slate-600">
+            <div *ngFor="let city of getTopCities(); let i = index" class="bg-[#f8fafc] rounded-xl p-4 border border-[#e2e8f0]">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg font-bold text-white">{{ city.cityName }}</h3>
+                <h3 class="text-lg font-bold text-[#0d1117]">{{ city.cityName }}</h3>
                 <span class="text-2xl font-bold text-[#2caea9]">0{{ i + 1 }}</span>
               </div>
               <div class="flex items-baseline gap-2 mb-3">
                 <span class="text-2xl font-bold text-[#2caea9]">{{ city.doctorCount }}</span>
-                <span class="text-sm text-slate-400">active specialists</span>
+                <span class="text-sm text-[#64748b]">active specialists</span>
               </div>
               <div class="progress-container">
                 <div class="progress-fill" [style.width]="(city.doctorCount / (getTopCities()[0].doctorCount || 1) * 100) + '%'"></div>
@@ -58,14 +58,14 @@
           </h2>
 
           <div *ngIf="getTopSpecialties().length > 0" class="space-y-4">
-            <div *ngFor="let specialty of getTopSpecialties(); let i = index" class="bg-slate-700/50 rounded-lg p-4 border border-slate-600">
+            <div *ngFor="let specialty of getTopSpecialties(); let i = index" class="bg-[#f8fafc] rounded-xl p-4 border border-[#e2e8f0]">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg font-bold text-white">{{ specialty.specialiteName }}</h3>
+                <h3 class="text-lg font-bold text-[#0d1117]">{{ specialty.specialiteName }}</h3>
                 <span class="text-2xl font-bold text-[#2caea9]">0{{ i + 1 }}</span>
               </div>
               <div class="flex items-baseline gap-2 mb-3">
                 <span class="text-2xl font-bold text-[#2caea9]">{{ specialty.doctorCount }}</span>
-                <span class="text-sm text-slate-400">practitioners</span>
+                <span class="text-sm text-[#64748b]">practitioners</span>
               </div>
               <div class="progress-container">
                 <div class="progress-fill" [style.width]="(specialty.doctorCount / (getTopSpecialties()[0].doctorCount || 1) * 100) + '%'"></div>
@@ -90,7 +90,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let city of cities">
-              <td class="font-bold text-white">{{ city.cityName }}</td>
+              <td class="font-bold text-[#0d1117]">{{ city.cityName }}</td>
               <td>
                 <span class="count-badge">{{ getTotalDoctorsInCity(city.cityName) }} Doctors</span>
               </td>
@@ -122,7 +122,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let specialty of specialties">
-              <td class="font-bold text-white">{{ specialty.specialiteName }}</td>
+              <td class="font-bold text-[#0d1117]">{{ specialty.specialiteName }}</td>
               <td>
                 <span class="count-badge" style="color: #2caea9; border-color: #2caea9;">{{ getTotalDoctorsInSpecialty(specialty.specialiteName) }} Docs</span>
               </td>

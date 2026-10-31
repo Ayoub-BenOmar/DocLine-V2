@@ -1,6 +1,6 @@
 <div class="appointments-manage-container p-6">
   <header class="page-header mb-8">
-    <h1 class="page-title text-2xl font-bold text-white">Appointment Desk</h1>
+    <h1 class="page-title text-2xl font-bold text-[#0d1117]">Appointment Desk</h1>
     <p class="text-slate-500 text-sm mt-1">Clinical queue and patient engagement registry</p>
   </header>
  
@@ -20,7 +20,7 @@
     </button>
   </nav>
  
-  <div class="bg-[#161b22] rounded-2xl border border-[#30363d] overflow-hidden shadow-2xl">
+  <div class="bg-white rounded-2xl border border-[#e2e8f0] overflow-hidden shadow-sm">
     <!-- Loading State -->
     <div *ngIf="loading" class="flex flex-col items-center justify-center py-24">
       <div class="w-12 h-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
@@ -29,12 +29,12 @@
  
     <!-- Empty State -->
     <div *ngIf="!loading && filteredAppointments.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
-      <div class="w-20 h-20 bg-[#0d1117] rounded-full flex items-center justify-center mb-6 border border-[#30363d]">
+      <div class="w-20 h-20 bg-[#f8fafc] rounded-full flex items-center justify-center mb-6 border border-[#e2e8f0]">
         <svg class="h-10 w-10 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
       </div>
-      <h3 class="text-xl font-bold text-white mb-2">No Engagements Found</h3>
+      <h3 class="text-xl font-bold text-[#0d1117] mb-2">No Engagements Found</h3>
       <p class="text-slate-500 max-w-xs mx-auto text-sm">The current registry filter returned no matching patient records.</p>
     </div>
  
@@ -49,21 +49,21 @@
             <th class="py-4 px-6 text-right">Intervention</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-[#30363d]">
-          <tr *ngFor="let apt of filteredAppointments" class="group hover:bg-[#0d1117] transition-all">
+        <tbody class="divide-y divide-[#e2e8f0]">
+          <tr *ngFor="let apt of filteredAppointments" class="group hover:bg-[#f8fafc] transition-all">
             <td class="py-5 px-6">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center font-bold text-[#2caea9] border border-slate-700">
+                <div class="w-10 h-10 rounded-xl bg-[#2caea9]/10 flex items-center justify-center font-bold text-[#2caea9] border border-[#2caea9]/20">
                   {{ apt.patientName.charAt(0) }}
                 </div>
                 <div>
-                  <div class="font-bold text-white text-sm">{{ apt.patientName }}</div>
+                  <div class="font-bold text-[#0d1117] text-sm">{{ apt.patientName }}</div>
                   <div class="text-[10px] text-slate-500 font-bold uppercase mt-0.5">UID: {{ apt.patientId }}</div>
                 </div>
               </div>
             </td>
             <td class="py-5 px-6">
-              <div class="font-bold text-white text-sm">{{ apt.dateTime | date:'MMM dd, yyyy' }}</div>
+              <div class="font-bold text-[#0d1117] text-sm">{{ apt.dateTime | date:'MMM dd, yyyy' }}</div>
               <div class="text-xs text-[#2caea9] font-bold mt-0.5">{{ apt.dateTime | date:'shortTime' }}</div>
             </td>
             <td class="py-5 px-6">
@@ -85,7 +85,7 @@
                 </button>
                 <button *ngIf="apt.status === 'COMPLETED'"
                         (click)="generatePDF(apt)"
-                        class="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold hover:bg-slate-700 transition flex items-center gap-2 border border-slate-700">
+                        class="px-4 py-2 bg-white border border-[#e2e8f0] text-[#0d1117] hover:bg-[#f8fafc] rounded-xl text-xs font-bold transition flex items-center gap-2">
                   <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[#2caea9]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
@@ -104,8 +104,8 @@
 <div *ngIf="showReportModal" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header">
-      <h2 class="text-xl font-bold text-white">Clinical Dossier Update</h2>
-      <button (click)="closeCompleteModal()" class="text-slate-500 hover:text-white transition">
+      <h2 class="text-xl font-bold text-[#0d1117]">Clinical Dossier Update</h2>
+      <button (click)="closeCompleteModal()" class="text-[#64748b] hover:text-[#0d1117] transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -117,7 +117,7 @@
         <div class="w-12 h-12 bg-[#2caea9]/10 rounded-full flex items-center justify-center text-xl">👤</div>
         <div>
           <h4 class="text-xs font-black text-[#2caea9] uppercase tracking-widest mb-1">Subject Intelligence</h4>
-          <p class="text-sm text-slate-300">Patient <span class="text-white font-bold">{{ selectedAppointment?.patientName }}</span> | Ref #{{ selectedAppointment?.id }}</p>
+          <p class="text-sm text-[#4b5563]">Patient <span class="text-[#0d1117] font-bold">{{ selectedAppointment?.patientName }}</span> | Ref #{{ selectedAppointment?.id }}</p>
         </div>
       </div>
  

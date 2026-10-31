@@ -12,25 +12,25 @@
 
   <!-- Statistics Grid (Refined) -->
   <div *ngIf="!loadingStats && stats" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-    <div class="bg-slate-800 rounded-lg p-6 border border-slate-700 flex flex-col items-center justify-center text-center">
-      <span class="text-slate-400 text-sm font-medium mb-2">Total Users</span>
+    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
+      <span class="text-[#64748b] text-sm font-medium mb-2">Total Users</span>
       <span class="text-3xl font-bold text-[#2caea9]">{{ stats.totalUsers }}</span>
     </div>
-    <div class="bg-slate-800 rounded-lg p-6 border border-slate-700 flex flex-col items-center justify-center text-center">
-      <span class="text-slate-400 text-sm font-medium mb-2">Total Doctors</span>
-      <span class="text-3xl font-bold text-white">{{ stats.totalDoctors }}</span>
+    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
+      <span class="text-[#64748b] text-sm font-medium mb-2">Total Doctors</span>
+      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalDoctors }}</span>
     </div>
-    <div class="bg-slate-800 rounded-lg p-6 border border-slate-700 flex flex-col items-center justify-center text-center">
-      <span class="text-slate-400 text-sm font-medium mb-2">Total Patients</span>
-      <span class="text-3xl font-bold text-white">{{ stats.totalPatients }}</span>
+    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
+      <span class="text-[#64748b] text-sm font-medium mb-2">Total Patients</span>
+      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalPatients }}</span>
     </div>
-    <div class="bg-slate-800 rounded-lg p-6 border border-slate-700 flex flex-col items-center justify-center text-center">
-      <span class="text-slate-400 text-sm font-medium mb-2">Total Cities</span>
+    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
+      <span class="text-[#64748b] text-sm font-medium mb-2">Total Cities</span>
       <span class="text-3xl font-bold text-[#2caea9]">{{ stats.totalCities }}</span>
     </div>
-    <div class="bg-slate-800 rounded-lg p-6 border border-slate-700 flex flex-col items-center justify-center text-center">
-      <span class="text-slate-400 text-sm font-medium mb-2">Total Specialties</span>
-      <span class="text-3xl font-bold text-white">{{ stats.totalSpecialties }}</span>
+    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
+      <span class="text-[#64748b] text-sm font-medium mb-2">Total Specialties</span>
+      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalSpecialties }}</span>
     </div>
   </div>
 
@@ -115,7 +115,7 @@
                 </div>
               </td>
               <td><span class="doctor-spec-sm">{{ doctor.speciality }}</span></td>
-              <td><span class="text-slate-400 text-sm font-medium">{{ doctor.city }}</span></td>
+              <td><span class="text-[#64748b] text-sm font-medium">{{ doctor.city }}</span></td>
               <td>
                 <div class="dashboard-actions justify-end">
                   <button (click)="approveDoctor(doctor.id)" class="btn-dash-action btn-dash-approve">Approve</button>
@@ -127,9 +127,9 @@
         </table>
       </div>
 
-      <div *ngIf="stats && stats.lastPendingDoctors.length === 0" class="flex flex-col items-center justify-center p-10 border border-dashed border-[#30363d] rounded-xl bg-[#0d1117] h-[200px]">
+      <div *ngIf="stats && stats.lastPendingDoctors.length === 0" class="flex flex-col items-center justify-center p-10 border border-dashed border-[#e2e8f0] rounded-xl bg-[#f8fafc] h-[200px]">
         <div class="text-2xl mb-2 text-[#2caea9]">✨</div>
-        <p class="text-slate-400 font-medium">Clear queue. No pending reviews.</p>
+        <p class="text-[#64748b] font-medium">Clear queue. No pending reviews.</p>
       </div>
     </div>
 

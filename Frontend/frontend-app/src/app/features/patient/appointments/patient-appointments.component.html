@@ -35,10 +35,10 @@
     <!-- Upcoming Appointments Registry -->
     <div *ngIf="activeTab === 'upcoming'" class="admin-card animate-in fade-in duration-300">
       <div *ngIf="upcomingAppointments.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
-        <div class="w-20 h-20 bg-[#0d1117] rounded-3xl flex items-center justify-center mb-6 border border-[#30363d]">
+        <div class="w-20 h-20 bg-[#f8fafc] rounded-3xl flex items-center justify-center mb-6 border border-[#e2e8f0]">
           <span class="text-3xl">📅</span>
         </div>
-        <h3 class="text-xl font-bold text-white mb-2">No Active Engagements</h3>
+        <h3 class="text-xl font-bold text-[#0d1117] mb-2">No Active Engagements</h3>
         <p class="text-slate-500 max-w-sm mb-8">You don't have any upcoming clinical sessions scheduled at this time.</p>
         <button routerLink="/doctors" class="btn-action btn-primary py-3 px-8">
           Find a Specialist
@@ -57,21 +57,21 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[#0d1117]/50 transition-colors">
+            <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[#f8fafc] transition-colors">
               <td>
                 <div class="flex items-center gap-4">
                   <div class="avatar-cell">{{ apt.doctorName.charAt(0) }}</div>
                   <div>
-                    <div class="font-bold text-white">{{ apt.doctorName }}</div>
+                    <div class="font-bold text-[#0d1117]">{{ apt.doctorName }}</div>
                     <div class="text-xs text-slate-500 font-medium">{{ apt.speciality }}</div>
                   </div>
                 </div>
               </td>
               <td>
-                <div class="text-sm italic text-slate-400">"{{ apt.reason }}"</div>
+                <div class="text-sm italic text-[#64748b]">"{{ apt.reason }}"</div>
               </td>
               <td>
-                <div class="font-bold text-slate-200">{{ apt.date }}</div>
+                <div class="font-bold text-[#0d1117]">{{ apt.date }}</div>
                 <div class="text-xs font-black text-[#2caea9] mt-1">{{ apt.time }}</div>
               </td>
               <td>
@@ -114,10 +114,10 @@
           </thead>
           <tbody>
             <tr *ngFor="let apt of pastAppointments" class="opacity-80 hover:opacity-100 transition-opacity">
-              <td class="font-bold text-white">{{ apt.doctorName }}</td>
-              <td class="text-sm text-slate-400">{{ apt.reason }}</td>
+              <td class="font-bold text-[#0d1117]">{{ apt.doctorName }}</td>
+              <td class="text-sm text-[#64748b]">{{ apt.reason }}</td>
               <td>
-                <div class="text-slate-300">{{ apt.date }}</div>
+                <div class="text-[#0d1117]">{{ apt.date }}</div>
                 <div class="text-[10px] uppercase font-black text-slate-500">{{ apt.time }}</div>
               </td>
               <td>
@@ -139,11 +139,11 @@
   </ng-container>
 
   <!-- Professional CTA -->
-  <div *ngIf="!loading" class="mt-12 p-10 bg-linear-to-br from-[#161b22] to-[#0d1117] rounded-4xl border border-[#30363d] relative overflow-hidden">
+  <div *ngIf="!loading" class="mt-12 p-10 bg-linear-to-br from-white to-[#f8fafc] rounded-3xl border border-[#e2e8f0] shadow-sm relative overflow-hidden">
     <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
       <div class="text-center md:text-left">
-        <h3 class="text-2xl font-black text-white mb-3">Initiate New Clinical Protocol</h3>
-        <p class="text-slate-400 max-w-lg">Browse our directory of globally recognized medical specialists and secure your next session instantly.</p>
+        <h3 class="text-2xl font-black text-[#0d1117] mb-3">Initiate New Clinical Protocol</h3>
+        <p class="text-[#64748b] max-w-lg">Browse our directory of globally recognized medical specialists and secure your next session instantly.</p>
       </div>
       <button routerLink="/doctors" class="btn-premium py-4 px-10 rounded-2xl">
         👨‍⚕️ Explore Specialists
@@ -161,16 +161,16 @@
         <div class="text-[#2caea9] text-[10px] font-black uppercase tracking-widest mb-1">Clinical Protocol</div>
         <h2 class="modal-title">Schedule Session</h2>
       </div>
-      <button (click)="closeBookingModal()" class="text-slate-500 hover:text-white transition" style="font-size: 24px; line-height: 1;">✕</button>
+      <button (click)="closeBookingModal()" class="text-[#64748b] hover:text-[#0d1117] transition" style="font-size: 24px; line-height: 1;">✕</button>
     </header>
 
     <div class="modal-body space-y-8">
-      <div class="p-4 bg-[#0d1117] rounded-2xl border border-[#30363d] flex items-center gap-4">
+      <div class="p-4 bg-[#f8fafc] rounded-2xl border border-[#e2e8f0] flex items-center gap-4">
         <div class="w-12 h-12 rounded-xl bg-[#2caea9] flex items-center justify-center font-bold text-white text-lg">
           {{ selectedDoctor?.name?.charAt(0) }}
         </div>
         <div>
-          <div class="font-bold text-white">{{ selectedDoctor?.name }}</div>
+          <div class="font-bold text-[#0d1117]">{{ selectedDoctor?.name }}</div>
           <div class="text-xs text-slate-500 font-medium">{{ selectedDoctor?.speciality }} • MAD {{ selectedDoctor?.fees }}</div>
         </div>
       </div>
@@ -186,7 +186,7 @@
             [min]="getMinDate()"
             [max]="getMaxDate()"
             class="admin-input"
-            style="background-color: #0d1117; color: #f0f6fc; border: 2px solid #30363d; padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: bold; width: 100%;"
+
             required>
         </div>
 
@@ -206,7 +206,7 @@
               class="slot-option"
               [class.selected]="bookingData.selectedTime === slot.time"
               [class.disabled]="!slot.available"
-              style="background-color: #0d1117; color: #8b949e; border: 2px solid #30363d; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.2s; font-family: inherit;">
+>
               {{ slot.time }}
             </button>
           </div>
@@ -223,7 +223,7 @@
             rows="4"
             class="admin-input"
             placeholder="Please describe your symptoms or reason for this appointment..."
-            style="background-color: #0d1117; color: #f0f6fc; border: 2px solid #30363d; padding: 12px 16px; border-radius: 12px; font-size: 14px; width: 100%; font-family: inherit; resize: vertical; min-height: 80px;"
+
             required></textarea>
         </div>
       </div>

@@ -13,7 +13,7 @@
 .page-title {
   font-size: 26px;
   font-weight: 800;
-  color: #f0f6fc;
+  color: var(--color-text);
   letter-spacing: -0.8px;
   display: flex;
   align-items: center;
@@ -21,7 +21,7 @@
 }
 
 .page-title i {
-  color: #2caea9;
+  color: var(--color-primary);
 }
 
 /* ──────────────────────────────────────────────────────────────
@@ -30,7 +30,7 @@
 .section-title {
   font-size: 16px;
   font-weight: 700;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-bottom: 12px;
   display: flex;
   align-items: center;
@@ -45,18 +45,20 @@
 }
 
 .rank-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 12px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 16px;
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .rank-card:hover {
   transform: translateY(-2px);
-  border-color: #444c56;
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-hover);
 }
 
 .rank-number {
@@ -65,15 +67,15 @@
   right: 12px;
   font-size: 28px;
   font-weight: 900;
-  color: #30363d;
-  opacity: 0.5;
+  color: var(--color-border);
+  opacity: 0.8;
   line-height: 1;
 }
 
 .rank-subject {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-bottom: 8px;
   position: relative;
   z-index: 1;
@@ -89,20 +91,20 @@
 .stat-num {
   font-size: 24px;
   font-weight: 800;
-  color: #2caea9;
+  color: var(--color-primary);
 }
 
 .stat-unit {
   font-size: 12px;
   font-weight: 600;
-  color: #8b949e;
+  color: var(--color-text-subtle);
 }
 
 /* Custom Progress Bar */
 .progress-container {
   width: 100%;
   height: 6px;
-  background-color: #30363d;
+  background-color: var(--bg-surface-alt);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -117,11 +119,12 @@
    OVERVIEW TABLES
 ────────────────────────────────────────────────────────────── */
 .table-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 16px;
-  padding: 32px;
-  margin-bottom: 40px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 28px;
+  margin-bottom: 32px;
+  box-shadow: var(--shadow-card);
 }
 
 .premium-table {
@@ -132,42 +135,44 @@
 .premium-table th {
   text-align: left;
   padding: 12px 16px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  color: #8b949e;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--bg-surface-alt);
 }
 
 .premium-table td {
-  padding: 20px 16px;
-  border-bottom: 1px solid #21262d;
-  color: #c9d1d9;
-  font-size: 15px;
+  padding: 16px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 14px;
 }
 
 .premium-table tr:hover td {
-  background-color: rgba(139, 148, 158, 0.03);
+  background-color: var(--bg-surface-hover);
 }
 
 .count-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary-border);
   padding: 4px 12px;
   border-radius: 20px;
   font-weight: 700;
-  color: #2caea9;
+  color: var(--color-primary);
+  font-size: 13px;
 }
 
 /* Feedback/Status */
 .error-box {
-  background: rgba(248, 81, 73, 0.1);
-  border: 1px solid rgba(248, 81, 73, 0.2);
-  color: #f85149;
+  background: var(--color-danger-bg);
+  border: 1px solid rgba(218, 54, 51, 0.2);
+  color: var(--color-danger);
   padding: 16px 20px;
   border-radius: 12px;
   margin-bottom: 32px;

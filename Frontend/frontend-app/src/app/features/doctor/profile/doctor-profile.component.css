@@ -1,73 +1,74 @@
-/* Shared Admin Dashboard Styles (Restores Visuals) */
+/* Doctor Profile Styles */
 .admin-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 16px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
   padding: 24px;
+  box-shadow: var(--shadow-card);
   transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .admin-card:hover {
-  border-color: #444c56;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  border-color: #cbd5e1;
+  box-shadow: var(--shadow-card-hover);
 }
 
 .card-title {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  color: #f0f6fc;
-  margin-bottom: 24px;
+  color: var(--color-text);
+  margin-bottom: 20px;
 }
 
 .card-title svg {
-  color: #2caea9;
+  color: var(--color-primary);
 }
 
 .admin-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .form-label {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #8b949e;
+  color: var(--color-text-subtle);
 }
 
 .admin-input {
-  background-color: #0d1117 !important;
-  border: 1px solid #30363d !important;
-  border-radius: 10px !important;
-  padding: 12px 16px !important;
-  color: #f0f6fc !important;
-  font-size: 15px !important;
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: var(--radius-input) !important;
+  padding: 11px 16px !important;
+  color: var(--color-text) !important;
+  font-size: 14px !important;
   transition: all 0.2s !important;
   width: 100%;
 }
 
 .admin-input:focus {
   outline: none !important;
-  border-color: #2caea9 !important;
-  box-shadow: 0 0 0 3px rgba(44, 174, 169, 0.15) !important;
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px var(--color-primary-light) !important;
 }
 
 .btn-primary-admin {
-  background-color: #2caea9;
+  background-color: var(--color-primary);
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  padding: 12px 20px;
-  font-size: 15px;
+  border-radius: var(--radius-btn);
+  padding: 11px 20px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -75,18 +76,19 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  box-shadow: var(--shadow-btn);
 }
 
 .btn-primary-admin:hover {
-  background-color: #238f8a;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(44, 174, 169, 0.3);
+  background-color: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .btn-primary-admin:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
 /* Page Header */
@@ -97,17 +99,17 @@
 .page-title {
   font-size: 26px;
   font-weight: 800;
-  color: #f0f6fc;
+  color: var(--color-text);
   margin-bottom: 4px;
   letter-spacing: -0.5px;
 }
 
 .transition-shadow {
-    transition-property: box-shadow;
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-    transition-duration: 300ms;
-}
-.transition-shadow:focus {
-    box-shadow: 0 0 0 3px rgba(44, 174, 169, 0.3);
+  transition-property: box-shadow;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 300ms;
 }
 
+.transition-shadow:focus {
+  box-shadow: 0 0 0 3px var(--color-primary-light);
+}
