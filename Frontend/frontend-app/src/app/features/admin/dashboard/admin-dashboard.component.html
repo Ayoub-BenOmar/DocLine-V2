@@ -1,169 +1,73 @@
-<div class="dashboard-container">
-
-  <header class="dashboard-header">
-    <h1 class="dashboard-title">Platform Intelligence</h1>
-    <p class="dashboard-subtitle">Real-time metrics and administrative control center</p>
+<div class="admin-overview">
+  <header class="overview-heading">
+    <h1>Overview</h1>
+    @if (!doctorsLoading && !doctorsFailed) {
+      <p>{{ pendingDoctors.length }} doctor {{ pendingDoctors.length === 1 ? 'application needs' : 'applications need' }} review</p>
+    } @else { <p>Doctor applications and directory activity</p> }
   </header>
 
-  <!-- Loading Spinner -->
-  <div *ngIf="loadingStats" class="flex justify-center items-center py-20">
-    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2caea9]"></div>
-  </div>
+  <div class="overview-layout">
+    <section class="queue panel" aria-labelledby="applications-heading">
+      <div class="panel-heading">
+        <div><h2 id="applications-heading">Doctor applications</h2><p>Review each profile before making an access decision.</p></div>
+        <a class="text-link" routerLink="/admin/doctors" [queryParams]="{status: 'pending'}">View all <span aria-hidden="true">↗</span></a>
+      </div>
+      @if (doctorsLoading) {
+        <div class="queue-state" role="status">Loading applications…</div>
+      } @else if (doctorsFailed) {
+        <div class="queue-state" role="status"><p>Applications could not be loaded.</p><button type="button" class="text-link" (click)="loadDoctors()">Try again</button></div>
+      } @else if (recentApplications.length) {
+        <ol class="application-list">
+          @for (doctor of recentApplications; track doctor.id) {
+            <li>
+              <span class="avatar" aria-hidden="true">
+                @if (doctor.profilePic && !failedPhotos.has(doctor.id)) {
+                  <img [src]="doctor.profilePic" alt="" (error)="failedPhotos.add(doctor.id)">
+                } @else { {{ initials(doctor) }} }
+              </span>
+              <div class="applicant">
+                <h3>Dr. {{ doctor.name }} {{ doctor.lastName }}</h3>
+                <p>
+                  @if (doctor.speciality) { <span>{{ doctor.speciality }}</span> }
+                  @if (doctor.speciality && doctor.city) { <span aria-hidden="true"> · </span> }
+                  @if (doctor.city) { <span>{{ doctor.city }}</span> }
+                </p>
+                <span class="application-status">Awaiting review</span>
+              </div>
+              <a class="review-link" routerLink="/admin/doctors" [queryParams]="{status: 'pending', doctor: doctor.id}"
+                 [attr.aria-label]="'Review application from Dr. ' + doctor.name + ' ' + doctor.lastName">Review <span aria-hidden="true">→</span></a>
+            </li>
+          }
+        </ol>
+        @if (pendingDoctors.length > recentApplications.length) {
+          <div class="queue-footer"><a class="text-link" routerLink="/admin/doctors" [queryParams]="{status: 'pending'}">View {{ pendingDoctors.length - recentApplications.length }} more applications <span aria-hidden="true">→</span></a></div>
+        }
+      } @else {
+        <div class="queue-state empty"><span class="empty-mark" aria-hidden="true">✓</span><h3>All applications reviewed</h3><p>New doctor applications will appear here.</p></div>
+      }
+    </section>
 
-  <!-- Statistics Grid (Refined) -->
-  <div *ngIf="!loadingStats && stats" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
-    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
-      <span class="text-[#64748b] text-sm font-medium mb-2">Total Users</span>
-      <span class="text-3xl font-bold text-[#2caea9]">{{ stats.totalUsers }}</span>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
-      <span class="text-[#64748b] text-sm font-medium mb-2">Total Doctors</span>
-      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalDoctors }}</span>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
-      <span class="text-[#64748b] text-sm font-medium mb-2">Total Patients</span>
-      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalPatients }}</span>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
-      <span class="text-[#64748b] text-sm font-medium mb-2">Total Cities</span>
-      <span class="text-3xl font-bold text-[#2caea9]">{{ stats.totalCities }}</span>
-    </div>
-    <div class="bg-white rounded-xl p-6 border border-[#e2e8f0] shadow-sm flex flex-col items-center justify-center text-center">
-      <span class="text-[#64748b] text-sm font-medium mb-2">Total Specialties</span>
-      <span class="text-3xl font-bold text-[#0d1117]">{{ stats.totalSpecialties }}</span>
-    </div>
-  </div>
-
-
-  <!-- Main Dashboard Viewport -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-
-    <!-- LEFT: Forms -->
-    <div class="management-column">
-
-      <!-- Add City Card -->
-      <div class="admin-card">
-        <div class="card-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          <span>Register Region</span>
+    <aside class="overview-aside" aria-label="Directory summary">
+      <section class="pending-summary panel">
+        <h2>Awaiting review</h2>
+        @if (doctorsLoading) { <p role="status">Loading…</p> }
+        @else if (doctorsFailed) { <p>Unavailable</p><button type="button" class="text-link" (click)="loadDoctors()">Try again</button> }
+        @else { <strong class="pending-total">{{ pendingDoctors.length }}</strong><a class="text-link" routerLink="/admin/doctors" [queryParams]="{status: 'pending'}">Open review queue <span aria-hidden="true">→</span></a> }
+      </section>
+      <section class="directory-summary panel">
+        <h2>Directory</h2>
+        <div class="summary-row"><span>Doctors</span>
+          @if (doctorsLoading) { <span>Loading…</span> }
+          @else if (doctorsFailed) { <span>Unavailable</span> }
+          @else { <strong>{{ doctorCount }}</strong> }
         </div>
-
-        <form (ngSubmit)="addCity()" class="admin-form">
-          <div class="form-group">
-            <input type="text" name="cityName" [(ngModel)]="newCity.cityName" placeholder="City name..." class="admin-input" required>
-          </div>
-          <button type="submit" [disabled]="addingCity" class="btn-primary-admin">
-            {{ addingCity ? 'Registering...' : 'Add City' }}
-          </button>
-          <div *ngIf="cityMessage" class="feedback-msg" [ngClass]="citySuccess ? 'success-msg' : 'error-msg'">
-            {{ cityMessage }}
-          </div>
-        </form>
-      </div>
-
-      <!-- Add Specialty Card -->
-      <div class="admin-card">
-        <div class="card-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-          <span>Medical Discipline</span>
+        <div class="summary-row"><span>Patients</span>
+          @if (patientsLoading) { <span>Loading…</span> }
+          @else if (patientsFailed) { <button type="button" class="text-link" (click)="loadPatients()">Try again</button> }
+          @else { <strong>{{ patientCount }}</strong> }
         </div>
-
-        <form (ngSubmit)="addSpecialty()" class="admin-form">
-          <div class="form-group">
-            <input type="text" name="specialityName" [(ngModel)]="newSpecialty.specialiteName" placeholder="Specialty name..." class="admin-input" required>
-          </div>
-          <button type="submit" [disabled]="addingSpecialty" class="btn-primary-admin">
-            {{ addingSpecialty ? 'Adding...' : 'Add Specialty' }}
-          </button>
-          <div *ngIf="specialtyMessage" class="feedback-msg" [ngClass]="specialtySuccess ? 'success-msg' : 'error-msg'">
-            {{ specialtyMessage }}
-          </div>
-        </form>
-      </div>
-
-    </div>
-
-    <!-- RIGHT: Pending Doctors -->
-    <div class="pending-doctors-section lg:col-span-2">
-      <div class="section-header">
-        <h2 class="section-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="13"></line><line x1="23" y1="8" x2="18" y2="13"></line></svg>
-          Last 3 Pending Doctors
-        </h2>
-        <a routerLink="../doctors" class="view-all-link">Full Registry &raquo;</a>
-      </div>
-
-      <div *ngIf="stats && stats.lastPendingDoctors.length > 0" class="overflow-x-auto">
-        <table class="mini-table">
-          <thead>
-            <tr>
-              <th>Doctor</th>
-              <th>Specialty</th>
-              <th>City</th>
-              <th class="text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let doctor of stats.lastPendingDoctors">
-              <td>
-                <div class="doctor-info-cell">
-                  <img [src]="doctor.profilePic || '/doctor profile.png'" class="doctor-avatar-sm" alt="">
-                  <div>
-                    <div class="doctor-name-sm">{{ doctor.name }} {{ doctor.lastName }}</div>
-                    <div class="text-[11px] text-slate-500">{{ doctor.email }}</div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="doctor-spec-sm">{{ doctor.speciality }}</span></td>
-              <td><span class="text-[#64748b] text-sm font-medium">{{ doctor.city }}</span></td>
-              <td>
-                <div class="dashboard-actions justify-end">
-                  <button (click)="approveDoctor(doctor.id)" class="btn-dash-action btn-dash-approve">Approve</button>
-                  <button (click)="rejectDoctor(doctor.id)" class="btn-dash-action btn-dash-reject">Reject</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div *ngIf="stats && stats.lastPendingDoctors.length === 0" class="flex flex-col items-center justify-center p-10 border border-dashed border-[#e2e8f0] rounded-xl bg-[#f8fafc] h-[200px]">
-        <div class="text-2xl mb-2 text-[#2caea9]">✨</div>
-        <p class="text-[#64748b] font-medium">Clear queue. No pending reviews.</p>
-      </div>
-    </div>
-
+        <a class="text-link" routerLink="/admin/statistics">View statistics <span aria-hidden="true">↗</span></a>
+      </section>
+    </aside>
   </div>
-
-  <!-- Quick Access Grid (BOTTOM) -->
-  <div class="quick-links-card">
-    <div class="card-title">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-      <span>Quick Management Links</span>
-    </div>
-
-    <div class="quick-links-grid">
-      <a routerLink="../statistics" class="quick-link-item">
-        <span class="link-icon">📈</span>
-        <span class="link-label">System Insights</span>
-      </a>
-      <a routerLink="../doctors" class="quick-link-item">
-        <span class="link-icon">👨‍⚕️</span>
-        <span class="link-label">Doctor Approvals</span>
-      </a>
-      <a routerLink="../patients" class="quick-link-item">
-        <span class="link-icon">👥</span>
-        <span class="link-label">Patient Directory</span>
-      </a>
-      <a routerLink="../cities" class="quick-link-item">
-        <span class="link-icon">🏙️</span>
-        <span class="link-label">All Regions</span>
-      </a>
-      <a routerLink="../specialties" class="quick-link-item">
-        <span class="link-icon">🏥</span>
-        <span class="link-label">Specialty List</span>
-      </a>
-    </div>
-  </div>
-
 </div>
