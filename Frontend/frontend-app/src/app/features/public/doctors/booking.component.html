@@ -1,0 +1,37 @@
+<dialog #panel aria-labelledby="booking-title" (close)="onClose()" (cancel)="$event.preventDefault(); close()">
+  <div class="booking-head"><h2 id="booking-title" tabindex="-1">{{ booked() ? 'Appointment booked' : 'Book an appointment' }}</h2>
+    <button type="button" class="close" aria-label="Close booking" (click)="close()" [disabled]="saving()">×</button>
+  </div>
+  @if (doctor(); as d) {
+    <div class="doctor-summary"><app-doctor-avatar [doctor]="d"/><div><strong>{{ d.name }} {{ d.lastName }}</strong>
+      <p>{{ d.speciality }}@if (d.speciality && d.city) { · }{{ d.city }}</p></div>
+      @if (d.fees != null) {<span class="summary-fee">{{ d.fees }} MAD</span>}
+    </div>
+    @if (!allowed()) {
+      <div class="outcome"><p>A patient account is required to book an appointment.</p><button class="secondary" (click)="close()">Close</button></div>
+    } @else if (booked(); as when) {
+      <div class="outcome"><p role="status">Your appointment is booked for <strong>{{ when | date:'EEEE, d MMMM y' }}</strong> at <strong>{{ when | date:'HH:mm' }}</strong>.</p>
+        <a routerLink="/patient/appointments" class="primary">View my appointments</a></div>
+    } @else {
+      <form (ngSubmit)="submit()">
+        <div class="form-fields">
+          <label for="visit-date">Appointment date</label><input type="date" id="visit-date" name="date" required [min]="min" [max]="max" [(ngModel)]="date" (ngModelChange)="loadSlots()" [disabled]="saving()">
+          @if (slotState() === 'loading') {<p role="status">Checking available times…</p>}
+          @if (slotState() === 'error') {<div role="alert">We couldn’t load available times. <button type="button" class="link" (click)="loadSlots()">Try again</button></div>}
+          @if (slotState() === 'ready') {
+            @if (slots().length) {
+              <fieldset><legend>Available times</legend><div class="times">
+                @for (slot of slots(); track slot.start) {
+                  <label class="time" [class.selected]="time === slot.start"><input type="radio" name="slot" [value]="slot.start" [(ngModel)]="time" (ngModelChange)="message.set('')" [disabled]="saving()" required>{{ slot.start | date:'HH:mm' }}</label>
+                }
+              </div></fieldset>
+            } @else {<p role="status">No times available on this date. Choose another weekday.</p>}
+          }
+          <label for="visit-reason">Reason for visit</label><textarea id="visit-reason" name="reason" rows="3" [(ngModel)]="reason" [disabled]="saving()" required></textarea>
+          @if (message()) {<p class="feedback" role="alert">{{ message() }}</p>}
+        </div>
+        <div class="form-actions"><button class="primary" type="submit" [disabled]="saving() || !time || !reason.trim()">{{ saving() ? 'Booking…' : time ? 'Confirm ' + (time | date:'EEE, d MMM · HH:mm') : 'Confirm appointment' }}</button></div>
+      </form>
+    }
+  }
+</dialog>

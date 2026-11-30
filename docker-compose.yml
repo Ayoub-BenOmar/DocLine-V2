@@ -28,8 +28,11 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      DOCLINE_DOCTOR_PHOTO_DIR: /app/uploads/doctor-photos
     depends_on:
       - db
+    volumes:
+      - doctor-photos:/app/uploads/doctor-photos
 
   frontend:
     build:
@@ -44,3 +47,4 @@ services:
 
 volumes:
   db-data:
+  doctor-photos:

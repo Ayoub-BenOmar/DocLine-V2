@@ -15,15 +15,15 @@ export interface Specialty {
 export interface Doctor {
     id: number;
     name: string;
-    lastName: string;
-    email: string;
+    lastName: string | null;
     status: string;
-    medicalLicence: string;
-    medicalDocument: string;
-    profilePic: string;
-    speciality: string;
-    city: string;
-    fees: number;
+    profilePic: string | null;
+    speciality: string | null;
+    city: string | null;
+    fees: number | null;
+    bio: string | null;
+    experience: number | null;
+    officeAddress: string | null;
 }
 
 export interface DoctorsPage {
@@ -38,7 +38,7 @@ export interface DoctorsPage {
     providedIn: 'root'
 })
 export class PublicService {
-    private apiUrl = 'http://localhost:8080/api/public';
+    private apiUrl = '/api/public';
 
     constructor(private http: HttpClient) { }
 
@@ -57,6 +57,10 @@ export class PublicService {
 
     getAllCities(): Observable<City[]> {
         return this.http.get<City[]>(`${this.apiUrl}/cities`);
+    }
+
+    getDoctor(id: number): Observable<Doctor> {
+        return this.http.get<Doctor>(`${this.apiUrl}/doctors/${id}`);
     }
 
     getAllSpecialties(): Observable<Specialty[]> {

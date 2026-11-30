@@ -1,0 +1,35 @@
+<div class="profile-page"><div class="wrap">
+  <a class="back-link" [attr.href]="fromDirectory || '/doctors'" (click)="back($event)">← Back to results</a>
+  @if (doctor(); as d) {
+    <header class="profile-header">
+      <app-doctor-avatar [doctor]="d"/>
+      <div><h1>{{ d.name }} {{ d.lastName }}</h1><p class="metadata">{{ d.speciality }}@if (d.speciality && d.city) { · }{{ d.city }}</p>
+        @if (d.status === 'ACTIVE') {<span class="verified"><span aria-hidden="true">✓</span> Verified doctor</span>}
+      </div>
+    </header>
+    <div class="profile-layout">
+      <div class="details">
+        @if (d.bio?.trim()) {<section><h2>About the doctor</h2><p class="bio">{{ d.bio }}</p></section>}
+        @if (d.speciality || d.city || d.officeAddress || d.experience || d.fees != null) {
+          <section><h2>Practice details</h2><dl>
+            @if (d.speciality) {<div><dt>Specialty</dt><dd>{{ d.speciality }}</dd></div>}
+            @if (d.experience && d.experience > 0) {<div><dt>Experience</dt><dd>{{ d.experience }} {{ d.experience === 1 ? 'year' : 'years' }}</dd></div>}
+            @if (d.city) {<div><dt>City</dt><dd>{{ d.city }}</dd></div>}
+            @if (d.officeAddress?.trim()) {<div><dt>Office address</dt><dd>{{ d.officeAddress }}</dd></div>}
+            @if (d.fees != null) {<div><dt>Consultation fee</dt><dd>{{ d.fees }} MAD</dd></div>}
+          </dl></section>
+        }
+      </div>
+      <aside class="booking-panel" aria-label="Book a consultation"><h2>Book a consultation</h2>
+        @if (d.fees != null) {<div class="fee"><small>Consultation fee</small><strong>{{ d.fees }} <span>MAD</span></strong></div>}
+        <button #trigger class="primary" (click)="book.open(d, trigger)">Book appointment</button>
+      </aside>
+    </div>
+  } @else if (error()) {
+    <section class="notice"><h1>{{ error() === 'missing' ? 'Profile unavailable' : 'We couldn’t load this profile.' }}</h1>
+      @if (error() === 'failed') {<button class="secondary" (click)="retry.next()">Try again</button>}
+      @else {<p>This doctor is currently unavailable in the directory.</p><a class="secondary" routerLink="/doctors">Browse doctors</a>}
+    </section>
+  } @else {<p class="notice" role="status">Loading doctor profile…</p>}
+</div><app-footer/></div>
+<app-booking #book/>

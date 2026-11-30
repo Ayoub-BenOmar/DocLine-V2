@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.ayoub.docline.model.dto.AppointmentRequestDto;
 import org.ayoub.docline.model.dto.AppointmentResponseDto;
 import org.ayoub.docline.model.dto.DoctorListingDto;
+import org.ayoub.docline.model.dto.PublicDoctorDto;
+import java.util.Optional;
 import org.ayoub.docline.model.dto.PatientProfileDto;
 import org.ayoub.docline.model.dto.PatientProfileUpdateDto;
 import org.ayoub.docline.model.dto.TimeSlotDto;
@@ -61,10 +63,17 @@ public class PatientServiceImpl implements PatientService {
     }
 
     @Override
-    public Page<DoctorListingDto> getAllDoctorsPaginated(Integer cityId, Integer specialityId, int page, int size) {
+    @Transactional(readOnly = true)
+    public Page<PublicDoctorDto> getAllDoctorsPaginated(Integer cityId, Integer specialityId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return doctorRepository.findAllByFilters(cityId, specialityId, pageable)
-                .map(this::mapToDto);
+                .map(PublicDoctorDto::from);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PublicDoctorDto> getPublicDoctor(Integer id) {
+        return doctorRepository.findPublicById(id).map(PublicDoctorDto::from);
     }
 
     @Override
@@ -83,12 +92,11 @@ public class PatientServiceImpl implements PatientService {
     public List<TimeSlotDto> getAvailableSlots(Integer doctorId, LocalDate date) {
         List<TimeSlotDto> slots = new ArrayList<>();
 
-        if (date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+        LocalDateTime now = LocalDateTime.now();
+        if (date.isBefore(now.toLocalDate()) || !isWorkday(date)
+                || doctorRepository.findById(doctorId).filter(this::canBook).isEmpty()) {
             return slots;
         }
-
-        LocalTime startTime = LocalTime.of(9, 0);
-        LocalTime endTime = LocalTime.of(12, 0);
 
         List<Unavailability> unavailabilities = unavailabilityRepository.findByDoctorIdAndDate(doctorId, date);
         if (!unavailabilities.isEmpty()) {
@@ -98,21 +106,18 @@ public class PatientServiceImpl implements PatientService {
         LocalDateTime dayStart = date.atStartOfDay();
         LocalDateTime dayEnd = date.atTime(LocalTime.MAX);
 
-        List<Appointment> bookedAppointments = appointmentRepository.findByDoctorIdAndDateTimeBetween(doctorId, dayStart, dayEnd)
-                .stream()
-                .filter(a -> a.getStatus() != AppointmentStatus.CANCELLED)
-                .collect(Collectors.toList());
+        List<Appointment> bookedAppointments = appointmentRepository.findByDoctorIdAndDateTimeBetween(doctorId, dayStart, dayEnd);
 
-        LocalTime current = startTime;
-        while (current.isBefore(endTime)) {
+        LocalTime current = FIRST_SLOT;
+        while (current.isBefore(END_OF_SCHEDULE)) {
             LocalDateTime slotStart = LocalDateTime.of(date, current);
-            LocalTime next = current.plusMinutes(30);
+            LocalTime next = current.plusMinutes(SLOT_MINUTES);
             LocalDateTime slotEnd = LocalDateTime.of(date, next);
 
             boolean isBooked = bookedAppointments.stream()
-                    .anyMatch(a -> a.getDateTime().equals(slotStart));
+                    .anyMatch(a -> overlapsSlot(a, slotStart, slotEnd));
 
-            slots.add(new TimeSlotDto(slotStart, slotEnd, !isBooked));
+            slots.add(new TimeSlotDto(slotStart, slotEnd, slotStart.isAfter(now) && !isBooked));
 
             current = next;
         }
@@ -126,15 +131,16 @@ public class PatientServiceImpl implements PatientService {
         Patient patient = patientRepository.findByEmail(patientEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Patient not found"));
 
-        Doctor doctor = doctorRepository.findById(requestDto.getDoctorId())
+        if (requestDto.getDoctorId() == null) {
+            throw new IllegalArgumentException("Doctor is required");
+        }
+        Integer doctorId = doctorRepository.lockSchedule(requestDto.getDoctorId())
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
+        Doctor doctor = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
 
-        boolean isSlotTaken = appointmentRepository.existsByDoctorIdAndDateTimeAndStatusNot(
-                doctor.getId(), requestDto.getDateTime(), AppointmentStatus.CANCELLED);
-
-        if (isSlotTaken) {
-            throw new IllegalStateException("Slot already taken");
-        }
+        validateSlot(doctor, requestDto.getDateTime());
+        requireFreeSlot(doctorId, requestDto.getDateTime(), null);
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -225,14 +231,20 @@ public class PatientServiceImpl implements PatientService {
     @Override
     @Transactional
     public void cancelAppointment(Integer appointmentId, String patientEmail) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findForUpdate(appointmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
 
         if (!appointment.getPatient().getEmail().equals(patientEmail)) {
             throw new SecurityException("Not authorized to cancel this appointment");
         }
 
-        if (appointment.getDateTime().isBefore(LocalDateTime.now())) {
+        if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
+            return;
+        }
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED) {
+            throw new IllegalStateException("Cannot cancel a completed appointment");
+        }
+        if (appointment.getDateTime() != null && appointment.getDateTime().isBefore(LocalDateTime.now())) {
              throw new IllegalStateException("Cannot cancel past appointments");
         }
 
@@ -243,7 +255,7 @@ public class PatientServiceImpl implements PatientService {
     @Override
     @Transactional
     public AppointmentResponseDto rescheduleAppointment(Integer appointmentId, AppointmentRequestDto rescheduleDto, String patientEmail) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findForUpdate(appointmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
 
         if (!appointment.getPatient().getEmail().equals(patientEmail)) {
@@ -254,27 +266,14 @@ public class PatientServiceImpl implements PatientService {
              throw new IllegalStateException("Cannot reschedule a completed or cancelled appointment");
         }
 
+        Doctor doctor = appointment.getDoctor();
+        doctorRepository.lockSchedule(doctor.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
         LocalDateTime newDateTime = rescheduleDto.getDateTime();
-
+        validateSlot(doctor, newDateTime);
         if (!newDateTime.equals(appointment.getDateTime())) {
-             if (newDateTime.isBefore(LocalDateTime.now())) {
-                 throw new IllegalArgumentException("Cannot reschedule to the past");
-             }
-
-             List<Unavailability> unavailabilities = unavailabilityRepository.findByDoctorIdAndDate(
-                     appointment.getDoctor().getId(), newDateTime.toLocalDate());
-             if (!unavailabilities.isEmpty()) {
-                 throw new IllegalStateException("Doctor is unavailable on the selected date");
-             }
-
-             boolean isSlotTaken = appointmentRepository.existsByDoctorIdAndDateTimeAndStatusNot(
-                     appointment.getDoctor().getId(), newDateTime, AppointmentStatus.CANCELLED);
-
-             if (isSlotTaken) {
-                 throw new IllegalStateException("Selected time slot is already booked");
-             }
-
-             appointment.setDateTime(newDateTime);
+            requireFreeSlot(doctor.getId(), newDateTime, appointment.getId());
+            appointment.setDateTime(newDateTime);
         }
 
         appointment.setReason(rescheduleDto.getReason());
@@ -282,6 +281,55 @@ public class PatientServiceImpl implements PatientService {
 
         Appointment saved = appointmentRepository.save(appointment);
         return mapToAppointmentDto(saved);
+    }
+
+    private static final LocalTime FIRST_SLOT = LocalTime.of(9, 0);
+    private static final LocalTime END_OF_SCHEDULE = LocalTime.of(12, 0);
+    private static final int SLOT_MINUTES = 30;
+
+    private boolean canBook(Doctor doctor) {
+        return doctor.getStatus() == UserStatus.ACTIVE
+                && Boolean.TRUE.equals(doctor.getIsActivated())
+                && !Boolean.TRUE.equals(doctor.getIsSuspended());
+    }
+
+    private boolean isWorkday(LocalDate date) {
+        return date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY;
+    }
+
+    private void validateSlot(Doctor doctor, LocalDateTime start) {
+        if (!canBook(doctor)) {
+            throw new IllegalStateException("Doctor is not available for booking");
+        }
+        if (start == null || !start.isAfter(LocalDateTime.now()) || !isWorkday(start.toLocalDate())) {
+            throw new IllegalArgumentException("Choose a future weekday appointment slot");
+        }
+        LocalTime time = start.toLocalTime();
+        if (time.isBefore(FIRST_SLOT) || !time.isBefore(END_OF_SCHEDULE)
+                || time.getMinute() % SLOT_MINUTES != 0 || time.getSecond() != 0 || time.getNano() != 0) {
+            throw new IllegalArgumentException("Choose a time on the appointment schedule");
+        }
+        if (!unavailabilityRepository.findByDoctorIdAndDate(doctor.getId(), start.toLocalDate()).isEmpty()) {
+            throw new IllegalStateException("Doctor is unavailable on the selected date");
+        }
+    }
+
+    private void requireFreeSlot(Integer doctorId, LocalDateTime start, Integer excludedAppointmentId) {
+        LocalDateTime end = start.plusMinutes(SLOT_MINUTES);
+        boolean overlaps = appointmentRepository.findByDoctorIdAndDateTimeBetween(doctorId, start.minusMinutes(SLOT_MINUTES), end)
+                .stream()
+                .filter(appointment -> !appointment.getId().equals(excludedAppointmentId))
+                .anyMatch(appointment -> overlapsSlot(appointment, start, end));
+        if (overlaps) {
+            throw new IllegalStateException("Slot already taken");
+        }
+    }
+
+    private boolean overlapsSlot(Appointment appointment, LocalDateTime start, LocalDateTime end) {
+        LocalDateTime bookedTime = appointment.getDateTime();
+        return appointment.getStatus() != AppointmentStatus.CANCELLED
+                && bookedTime.isAfter(start.minusMinutes(SLOT_MINUTES))
+                && bookedTime.isBefore(end);
     }
 
     private AppointmentResponseDto mapToAppointmentDto(Appointment appointment) {

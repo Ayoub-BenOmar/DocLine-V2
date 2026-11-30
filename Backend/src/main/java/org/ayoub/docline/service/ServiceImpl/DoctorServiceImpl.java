@@ -19,6 +19,8 @@ import org.ayoub.docline.repository.UnavailabilityRepository;
 import org.ayoub.docline.service.DoctorService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.ayoub.docline.service.DoctorPhotoStorage;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,16 +36,24 @@ public class DoctorServiceImpl implements DoctorService {
     private final AppointmentRepository appointmentRepository;
     private final PatientRepository patientRepository;
     private final CityRepository cityRepository;
+    private final DoctorPhotoStorage photoStorage;
 
     @Override
+    @Transactional
     public Unavailability addUnavailability(UnavailabilityDto unavailabilityDto, String doctorEmail) {
         Doctor doctor = doctorRepository.findByEmail(doctorEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
+
+        doctorRepository.lockSchedule(doctor.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
 
         LocalDate today = LocalDate.now();
         LocalDate startDate = unavailabilityDto.getStartDate();
         LocalDate endDate = unavailabilityDto.getEndDate();
 
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start and end dates are required");
+        }
         if (startDate.isBefore(today)) {
             throw new IllegalArgumentException("Start date cannot be in the past");
         }
@@ -53,16 +63,16 @@ public class DoctorServiceImpl implements DoctorService {
         }
 
         LocalDateTime rangeStart = startDate.atStartOfDay();
-        LocalDateTime rangeEnd = endDate.plusDays(1).atStartOfDay();
+        LocalDateTime rangeEnd = endDate.atTime(java.time.LocalTime.MAX);
 
         List<Appointment> existingAppointments = appointmentRepository
                 .findByDoctorIdAndDateTimeBetween(doctor.getId(), rangeStart, rangeEnd)
                 .stream()
-                .filter(apt -> apt.getStatus() == AppointmentStatus.PENDING)
+                .filter(apt -> apt.getStatus() == AppointmentStatus.PENDING || apt.getStatus() == AppointmentStatus.CONFIRMED)
                 .toList();
 
         if (!existingAppointments.isEmpty()) {
-            throw new IllegalArgumentException("Cannot set unavailability: You have " + existingAppointments.size() + " pending appointment(s) in this date range");
+            throw new IllegalArgumentException("Cannot set unavailability: You have " + existingAppointments.size() + " scheduled appointment(s) in this date range");
         }
 
         Unavailability unavailability = Unavailability.builder()
@@ -90,7 +100,6 @@ public class DoctorServiceImpl implements DoctorService {
         if (profileDto.getName() != null) doctor.setName(profileDto.getName());
         if (profileDto.getLastName() != null) doctor.setLastName(profileDto.getLastName());
         if (profileDto.getPhone() != null) doctor.setPhone(profileDto.getPhone());
-        if (profileDto.getProfilePic() != null) doctor.setProfilePic(profileDto.getProfilePic());
         if (profileDto.getBio() != null) doctor.setBio(profileDto.getBio());
         if (profileDto.getOfficeAddress() != null) doctor.setOfficeAddress(profileDto.getOfficeAddress());
         if (profileDto.getFees() != null) doctor.setFees(profileDto.getFees());
@@ -103,6 +112,23 @@ public class DoctorServiceImpl implements DoctorService {
         }
 
         doctorRepository.save(doctor);
+        return getProfile(doctorEmail);
+    }
+
+    @Override
+    public DoctorProfileDto uploadPhoto(MultipartFile file, String doctorEmail) {
+        Doctor doctor = doctorRepository.findByEmail(doctorEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
+        String previous = doctor.getProfilePic();
+        String photoUrl = photoStorage.save(file);
+        try {
+            doctor.setProfilePic(photoUrl);
+            doctorRepository.save(doctor);
+        } catch (RuntimeException failure) {
+            photoStorage.delete(photoUrl);
+            throw failure;
+        }
+        photoStorage.delete(previous);
         return getProfile(doctorEmail);
     }
 
@@ -142,11 +168,21 @@ public class DoctorServiceImpl implements DoctorService {
         Doctor doctor = doctorRepository.findByEmail(doctorEmail)
                 .orElseThrow(() -> new IllegalArgumentException("Doctor not found"));
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findForUpdate(appointmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Appointment not found"));
 
         if (!appointment.getDoctor().getId().equals(doctor.getId())) {
-            throw new IllegalArgumentException("This appointment does not belong to you");
+            throw new SecurityException("This appointment does not belong to you");
+        }
+
+        if (appointment.getStatus() != AppointmentStatus.PENDING && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new IllegalStateException("Only scheduled appointments can be completed");
+        }
+        if (appointment.getDateTime() == null) {
+            throw new IllegalStateException("Appointment has no scheduled time");
+        }
+        if (appointment.getDateTime().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("Cannot complete a future appointment");
         }
 
         appointment.setStatus(AppointmentStatus.COMPLETED);

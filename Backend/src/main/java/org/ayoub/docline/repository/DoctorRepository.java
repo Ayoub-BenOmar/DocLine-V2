@@ -18,6 +18,10 @@ public interface DoctorRepository extends JpaRepository<Doctor, Integer> {
     boolean existsByMedicalLicence(String medicalLicence);
     Optional<Doctor> findByEmail(String email);
 
+    // Hold the doctor's schedule lock through the availability check and write.
+    @Query(value = "SELECT user_id FROM doctors WHERE user_id = :id FOR UPDATE", nativeQuery = true)
+    Optional<Integer> lockSchedule(@Param("id") Integer id);
+
     List<Doctor> findByStatus(UserStatus status);
 
     @Query("SELECT d FROM Doctor d WHERE d.speciality.id = :specialityId AND d.status = org.ayoub.docline.model.enums.UserStatus.ACTIVE AND d.isActivated = true")
@@ -29,6 +33,12 @@ public interface DoctorRepository extends JpaRepository<Doctor, Integer> {
     @Query("SELECT d FROM Doctor d WHERE d.status = org.ayoub.docline.model.enums.UserStatus.ACTIVE AND d.isActivated = true")
     List<Doctor> findActiveDoctors();
 
-    @Query("SELECT d FROM Doctor d WHERE (:cityId IS NULL OR d.city.id = :cityId) AND (:specialityId IS NULL OR d.speciality.id = :specialityId) AND d.status = org.ayoub.docline.model.enums.UserStatus.ACTIVE AND d.isActivated = true")
+    String PUBLIC_DOCTORS = "SELECT d FROM Doctor d WHERE d.status = org.ayoub.docline.model.enums.UserStatus.ACTIVE " +
+            "AND d.isActivated = true AND (d.isSuspended = false OR d.isSuspended IS NULL) ";
+
+    @Query(PUBLIC_DOCTORS + "AND d.id = :id")
+    Optional<Doctor> findPublicById(@Param("id") Integer id);
+
+    @Query(PUBLIC_DOCTORS + "AND (:cityId IS NULL OR d.city.id = :cityId) AND (:specialityId IS NULL OR d.speciality.id = :specialityId) ORDER BY d.lastName, d.name, d.id")
     Page<Doctor> findAllByFilters(@Param("cityId") Integer cityId, @Param("specialityId") Integer specialityId, Pageable pageable);
 }

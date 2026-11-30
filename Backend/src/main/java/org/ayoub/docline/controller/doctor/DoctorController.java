@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -56,6 +57,13 @@ public class DoctorController {
         String currentPrincipalName = authentication.getName();
 
         return ResponseEntity.ok(doctorService.getProfile(currentPrincipalName));
+    }
+
+    @PostMapping(value = "/profile/photo", consumes = "multipart/form-data")
+    @PreAuthorize("hasAuthority('ROLE_DOCTOR')")
+    public ResponseEntity<DoctorProfileDto> uploadPhoto(@RequestPart("photo") MultipartFile photo) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        return ResponseEntity.ok(doctorService.uploadPhoto(photo, email));
     }
 
     @GetMapping("/appointments")

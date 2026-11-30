@@ -47,11 +47,6 @@ public class PatientController {
             Map<String, String> error = new HashMap<>();
             error.put("message", "Invalid date format. Use YYYY-MM-DD");
             return ResponseEntity.badRequest().body(error);
-        } catch (Exception e) {
-            e.printStackTrace();
-            Map<String, String> error = new HashMap<>();
-            error.put("message", "Error fetching slots: " + e.getMessage());
-            return ResponseEntity.internalServerError().body(error);
         }
     }
 
