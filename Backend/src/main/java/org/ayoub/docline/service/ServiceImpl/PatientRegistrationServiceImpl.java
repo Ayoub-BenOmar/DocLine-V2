@@ -29,7 +29,7 @@ public class PatientRegistrationServiceImpl implements UserRegistrationService {
     @Transactional
     public Patient register(RegisterRequest request) {
         if (request.getCin() != null && patientRepository.existsByCin(request.getCin())) {
-            throw new RuntimeException("CIN already registered");
+            throw new IllegalArgumentException("CIN already registered");
         }
 
         Patient patient = new Patient();
@@ -51,7 +51,7 @@ public class PatientRegistrationServiceImpl implements UserRegistrationService {
 
         if (request.getCityId() != null) {
             City city = cityRepository.findById(request.getCityId())
-                    .orElseThrow(() -> new RuntimeException("City not found"));
+                    .orElseThrow(() -> new IllegalArgumentException("City not found"));
             patient.setCity(city);
         }
 

@@ -1,18 +1,17 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { afterNextRender, Component, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
-import { NavbarComponent } from '../../../shared/components/navbar/navbar.component';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, NavbarComponent],
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.html'
+  imports: [CommonModule, FormsModule, RouterModule],
+  templateUrl: './register.component.html'
 })
-export class RegisterComponent implements OnInit {
+export class RegisterComponent {
   firstName: string = '';
   lastName: string = '';
   email: string = '';
@@ -22,7 +21,9 @@ export class RegisterComponent implements OnInit {
   showPassword: boolean = false;
   showConfirmPassword: boolean = false;
   loading: boolean = false;
-  currentBenefitIndex: number = 0;
+  errorMessage = '';
+  errorField: 'email' | 'password' | 'confirm' | 'form' = 'form';
+  private readonly destroyRef = inject(DestroyRef);
   specialityId: string = '';
   cityId: string = '';
   medicalLicence: string = '';
@@ -30,39 +31,14 @@ export class RegisterComponent implements OnInit {
   specialities: any[] = [];
   showDoctorPendingModal: boolean = false;
 
-  benefits = [
-    {
-      icon: '🏥',
-      title: 'Healthcare Platform',
-      description: 'Connect with healthcare providers easily'
-    },
-    {
-      icon: '📋',
-      title: 'Medical Records',
-      description: 'Secure storage for all your medical documents'
-    },
-    {
-      icon: '👨‍⚕️',
-      title: '50K+ Providers',
-      description: 'Access to thousands of verified professionals'
-    },
-    {
-      icon: '🎯',
-      title: 'Personalized Care',
-      description: 'Customized healthcare solutions for you'
-    }
-  ];
-
   constructor(
     private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {
-    this.rotateBenefits();
-  }
-
-  ngOnInit(): void {
-    this.loadCitiesAndSpecialities();
+    afterNextRender(() => {
+      this.loadCitiesAndSpecialities();
+    });
   }
 
   loadCitiesAndSpecialities(): void {
@@ -95,57 +71,66 @@ export class RegisterComponent implements OnInit {
     this.showConfirmPassword = !this.showConfirmPassword;
   }
 
-  rotateBenefits(): void {
-    setInterval(() => {
-      this.currentBenefitIndex = (this.currentBenefitIndex + 1) % this.benefits.length;
-      this.cdr.detectChanges();
-    }, 5000);
-  }
-
   onRegister(): void {
+    if (this.loading) return;
+    this.errorMessage = '';
+    this.errorField = 'form';
+
+    if (!this.firstName.trim() || !this.lastName.trim() || !this.email.trim()) {
+      this.errorMessage = 'Enter your first name, last name, and email address.';
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) {
+      this.errorField = 'email';
+      this.errorMessage = 'Enter a valid email address.';
+      return;
+    }
+    if (this.password.length < 8) {
+      this.errorField = 'password';
+      this.errorMessage = 'Use at least 8 characters for your password.';
+      return;
+    }
     if (this.password !== this.confirmPassword) {
-      console.log('Passwords do not match');
+      this.errorField = 'confirm';
+      this.errorMessage = 'The passwords do not match.';
+      return;
+    }
+    const isDoctor = this.userRole === 'doctor';
+    if (isDoctor && (!this.specialityId || !this.cityId || !this.medicalLicence.trim())) {
+      this.errorMessage = 'Choose a specialty and city and enter your medical licence.';
       return;
     }
 
     this.loading = true;
-    this.cdr.detectChanges();
-
-    const requestData: any = {
-      name: this.firstName,
-      lastName: this.lastName,
-      email: this.email,
+    this.authService.register({
+      name: this.firstName.trim(),
+      lastName: this.lastName.trim(),
+      email: this.email.trim(),
       password: this.password,
-      role: this.userRole === 'doctor' ? 'ROLE_DOCTOR' : 'ROLE_PATIENT'
-    };
-
-    if (this.userRole === 'doctor') {
-        requestData.specialityId = this.specialityId ? Number(this.specialityId) : null;
-        requestData.cityId = this.cityId ? Number(this.cityId) : null;
-        requestData.medicalLicence = this.medicalLicence;
-    }
-
-    console.log('Register attempt with:', requestData);
-
-    this.authService.register(requestData).subscribe({
+      confirmPassword: this.confirmPassword,
+      role: isDoctor ? 'ROLE_DOCTOR' : 'ROLE_PATIENT',
+      ...(isDoctor && {
+        specialityId: Number(this.specialityId),
+        cityId: Number(this.cityId),
+        medicalLicence: this.medicalLicence.trim()
+      })
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (response) => {
         this.loading = false;
-        this.cdr.detectChanges();
-        console.log('Registration successful:', response);
-        
-        if (response.role === 'ROLE_DOCTOR' || this.userRole === 'doctor') {
-          console.log('Showing doctor pending modal');
+        if (response.role === 'ROLE_DOCTOR') {
           this.showDoctorPendingModal = true;
-          this.cdr.detectChanges();
         } else {
-          console.log('Navigating to login');
-          this.router.navigate(['/auth/login']);
+          void this.router.navigate(['/auth/login']);
         }
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.loading = false;
-        this.cdr.detectChanges();
-        console.error('Registration failed:', err);
+        this.errorMessage = err.status >= 500 || err.status === 0
+          ? 'Registration is unavailable right now. Try again in a moment.'
+          : err.error?.message ?? err.error?.error ?? 'Check your details and try again.';
+        if (this.errorMessage.startsWith('This email is already registered')) this.errorField = 'email';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -155,8 +140,4 @@ export class RegisterComponent implements OnInit {
     this.router.navigate(['/auth/login']);
   }
 
-  selectBenefit(index: number): void {
-    this.currentBenefitIndex = index;
-    this.cdr.detectChanges();
-  }
 }

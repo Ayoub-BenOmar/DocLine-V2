@@ -5,18 +5,27 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
+import org.ayoub.docline.repository.RevokedTokenRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.SecretKey;
+import java.time.Instant;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HexFormat;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Component
+@RequiredArgsConstructor
 public class JwtService {
+
+    private final RevokedTokenRepository revokedTokens;
 
     @Value("${application.security.jwt.secret}")
     private String secretKey;
@@ -30,6 +39,7 @@ public class JwtService {
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(email)
+                .setId(UUID.randomUUID().toString())
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + 1000 * 60 * 30))
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
@@ -63,8 +73,28 @@ public class JwtService {
                 .getBody();
     }
 
+    public boolean isRevoked(String token) {
+        return revokedTokens.existsById(fingerprint(token));
+    }
+
+    @Transactional
+    public void revoke(String token) {
+        Date expiration = extractExpiration(token);
+        if (expiration == null) {
+            return;
+        }
+        revokedTokens.deleteExpired(Instant.now());
+        revokedTokens.revoke(fingerprint(token), expiration.toInstant());
+    }
+
+    private String fingerprint(String token) {
+        // Normalize the verified HS256 signature so equivalent encodings share one key.
+        return HexFormat.of().formatHex(Decoders.BASE64URL.decode(token.substring(token.lastIndexOf('.') + 1)));
+    }
+
     private Boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
+        Date expiration = extractExpiration(token);
+        return expiration == null || !expiration.after(new Date());
     }
 
     public Boolean isTokenValid(String token, UserDetails userDetails) {

@@ -6,6 +6,7 @@ import org.ayoub.docline.model.dto.auth.AuthRequest;
 import org.ayoub.docline.model.dto.auth.AuthResponse;
 import org.ayoub.docline.model.dto.auth.RegisterRequest;
 import org.ayoub.docline.model.entity.User;
+import org.ayoub.docline.model.enums.Role;
 import org.ayoub.docline.repository.UserRepository;
 import org.ayoub.docline.service.AuthService;
 import org.ayoub.docline.service.UserRegistrationService;
@@ -26,13 +27,21 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse register(RegisterRequest request) {
+        if (request.getRole() != Role.ROLE_PATIENT && request.getRole() != Role.ROLE_DOCTOR) {
+            throw new IllegalArgumentException("Public registration requires a patient or doctor role");
+        }
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("This email is already registered. Sign in with your existing account.");
+        }
+
         UserRegistrationService registrationService = registrationServices.stream()
                 .filter(service -> service.supports(request.getRole()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid role"));
 
         User user = registrationService.register(request);
-        String token = jwtService.generateToken(user.getEmail());
+        String token = Boolean.TRUE.equals(user.getIsActivated()) ? jwtService.generateToken(user.getEmail()) : null;
 
         return AuthResponse.builder()
                 .token(token)
@@ -41,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
                 .name(user.getName())
                 .lastName(user.getLastName())
                 .userId(user.getId())
+                .isActivated(user.getIsActivated())
                 .message("User registered successfully")
                 .build();
     }

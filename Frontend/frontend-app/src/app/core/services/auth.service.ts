@@ -3,11 +3,17 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
 
+const dashboards: Readonly<Record<string, string>> = {
+    ROLE_ADMIN: '/admin/dashboard',
+    ROLE_DOCTOR: '/doctor/dashboard',
+    ROLE_PATIENT: '/patient/dashboard'
+};
+
 @Injectable({
     providedIn: 'root'
 })
 export class AuthService {
-    private apiUrl = 'http://localhost:8080/api';
+    private apiUrl = '/api';
 
     constructor(private http: HttpClient,
                 private router: Router) { }
@@ -46,6 +52,14 @@ export class AuthService {
     }
 
     logout(): void {
+        const token = this.getToken();
+        if (token) {
+            this.http.post<void>(`${this.apiUrl}/auth/logout`, null, {
+                headers: { Authorization: `Bearer ${token}` }
+            }).subscribe({
+                error: () => console.warn('Server logout could not be confirmed')
+            });
+        }
          if (typeof localStorage !== 'undefined') {
             localStorage.removeItem('auth_token');
             localStorage.removeItem('user_role');
@@ -66,6 +80,11 @@ export class AuthService {
             return localStorage.getItem('user_role');
         }
         return null;
+    }
+
+    getDashboardPath(): string | null {
+        const role = this.getUserRole();
+        return this.isAuthenticated() && role && Object.hasOwn(dashboards, role) ? dashboards[role] : null;
     }
 
     getCities(): Observable<any[]> {

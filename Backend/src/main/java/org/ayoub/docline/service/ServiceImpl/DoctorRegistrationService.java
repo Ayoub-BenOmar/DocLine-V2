@@ -32,11 +32,11 @@ public class DoctorRegistrationService implements UserRegistrationService {
     @Transactional
     public Doctor register(RegisterRequest request) {
         if (request.getMedicalLicence() == null || request.getMedicalLicence().isEmpty()) {
-            throw new RuntimeException("Medical licence is required for doctors");
+            throw new IllegalArgumentException("Medical licence is required for doctors");
         }
 
         if (doctorRepository.existsByMedicalLicence(request.getMedicalLicence())) {
-            throw new RuntimeException("Medical licence already registered");
+            throw new IllegalArgumentException("Medical licence already registered");
         }
 
         Doctor doctor = new Doctor();
@@ -53,13 +53,13 @@ public class DoctorRegistrationService implements UserRegistrationService {
 
         if (request.getSpecialityId() != null) {
             Specialty specialty = specialtyRepository.findById(request.getSpecialityId())
-                    .orElseThrow(() -> new RuntimeException("Specialty not found"));
+                    .orElseThrow(() -> new IllegalArgumentException("Specialty not found"));
             doctor.setSpeciality(specialty);
         }
 
         if (request.getCityId() != null) {
             City city = cityRepository.findById(request.getCityId())
-                    .orElseThrow(() -> new RuntimeException("City not found"));
+                    .orElseThrow(() -> new IllegalArgumentException("City not found"));
             doctor.setCity(city);
         }
 

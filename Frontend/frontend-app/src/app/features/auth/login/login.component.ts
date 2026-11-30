@@ -2,13 +2,12 @@ import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
-import { Router, RouterModule } from '@angular/router';
-import { NavbarComponent } from '../../../shared/components/navbar/navbar.component';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 
 @Component({
     selector: 'app-login',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterModule, NavbarComponent],
+    imports: [CommonModule, FormsModule, RouterModule],
     templateUrl: './login.component.html',
 })
 export class LoginComponent {
@@ -17,53 +16,17 @@ export class LoginComponent {
     showPassword = false;
     loading = false;
     errorMessage = '';
-    currentBenefitIndex = 0;
     showPendingModal = false;
-
-    benefits = [
-      {
-        icon: '🔒',
-        title: 'Secure & Encrypted',
-        description: 'End-to-end encryption protects all your data'
-      },
-      {
-        icon: '⚡',
-        title: '24/7 Support',
-        description: 'Our team is always ready to help you'
-      },
-      {
-        icon: '🌍',
-        title: 'Global Access',
-        description: 'Access your account from anywhere in the world'
-      },
-      {
-        icon: '✅',
-        title: '99.9% Uptime',
-        description: 'Reliable service you can depend on'
-      }
-    ];
 
     constructor(
         private authService: AuthService,
         private router: Router,
+        private route: ActivatedRoute,
         private cdr: ChangeDetectorRef
-    ) {
-        this.rotateBenefits();
-    }
+    ) {}
 
     togglePasswordVisibility(): void {
         this.showPassword = !this.showPassword;
-    }
-
-    rotateBenefits(): void {
-        setInterval(() => {
-            this.currentBenefitIndex = (this.currentBenefitIndex + 1) % this.benefits.length;
-            this.cdr.detectChanges();
-        }, 5000);
-    }
-
-    selectBenefit(index: number): void {
-        this.currentBenefitIndex = index;
     }
 
     closePendingModal(): void {
@@ -72,8 +35,9 @@ export class LoginComponent {
     }
 
     onLogin(): void {
-        if (!this.email || !this.password) {
-            this.errorMessage = 'Please fill in all fields!';
+        if (this.loading) return;
+        if (!this.email.trim() || !this.password) {
+            this.errorMessage = 'Enter your email address and password.';
             return;
         }
 
@@ -82,7 +46,7 @@ export class LoginComponent {
         this.cdr.detectChanges();
 
         this.authService.login({
-            email: this.email,
+            email: this.email.trim(),
             password: this.password
         }).subscribe({
             next: (response: any) => {
@@ -100,7 +64,12 @@ export class LoginComponent {
                 } else if (response.role === 'ROLE_DOCTOR') {
                     this.router.navigate(['/doctor/dashboard']);
                 } else if (response.role === 'ROLE_PATIENT') {
-                    this.router.navigate(['/patient/dashboard']);
+                    const doctor = this.route.snapshot.queryParamMap.get('bookingDoctor');
+                    if (doctor && /^[1-9]\d{0,9}$/.test(doctor)) {
+                        this.router.navigate(['/doctors', doctor], {queryParams: {book: 1}, replaceUrl: true});
+                    } else {
+                        this.router.navigate(['/patient/dashboard']);
+                    }
                 } else {
                     this.router.navigate(['/']);
                 }

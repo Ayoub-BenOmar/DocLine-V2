@@ -28,7 +28,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
                 console.warn('[AuthInterceptor] 401/403 error detected, logging out...');
                 localStorage.removeItem('auth_token');
                 localStorage.removeItem('user_role');
-                router.navigate(['/login']);
+                router.navigate(['/auth/login']);
             }
             return throwError(() => error);
         })

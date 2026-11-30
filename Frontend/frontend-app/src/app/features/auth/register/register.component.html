@@ -1,331 +1,131 @@
-<!-- Navbar Component -->
-<app-navbar></app-navbar>
+<section class="auth-shell">
+  <div class="auth-layout">
+    <aside class="auth-aside">
+      <div class="auth-aside-copy">
+        <span class="auth-label">Patient and practice portal</span>
+        <h2>Your next appointment starts here.</h2>
+        <p>Create a patient account to book visits, or join as a doctor to manage your practice.</p>
+        <div class="auth-assurance" aria-label="DocLine account options">
+          <div><strong>Patient account</strong><span>Find doctors and manage upcoming visits.</span></div>
+          <div><strong>Doctor account</strong><span>Build your profile and organize availability.</span></div>
+        </div>
+      </div>
+      <div class="auth-wordmark" aria-hidden="true">
+        <img src="/docline-navbar.png" alt="" width="449" height="103">
+      </div>
+    </aside>
+    <div class="auth-panel">
+      <span class="auth-label">Your account</span>
+      <h1>Create an account</h1>
+      <p class="auth-intro">Choose the account that fits how you’ll use DocLine.</p>
 
-<!-- Main Container -->
-<div class="min-h-screen bg-gray-100 flex items-center justify-center pt-20 px-4 py-8">
-
-  <!-- Big Card Container -->
-  <div class="w-full max-w-6xl bg-white rounded-2xl shadow-2xl overflow-hidden">
-    <div class="flex flex-col lg:flex-row">
-
-      <!-- Left Side - Register Form -->
-      <div class="w-full lg:w-1/2 bg-[#2caea9] flex items-center justify-center px-6 py-8">
-        <div class="w-full max-w-sm">
-
-          <!-- Header -->
-          <div class="mb-6">
-            <h1 class="text-3xl font-bold text-white mb-1">Create Account</h1>
-            <p class="text-[#a8e6e1] text-xs">Join our healthcare community</p>
+      @if (showDoctorPendingModal) {
+        <div class="auth-result" role="status">
+          <h2>Account pending approval</h2>
+          <p>Your application was submitted. You can sign in after an administrator verifies your doctor account.</p>
+          <button type="button" class="btn-primary-admin" (click)="closeModalAndNavigate()">Go to sign in</button>
+        </div>
+      } @else {
+      <form novalidate (ngSubmit)="onRegister()">
+        <fieldset class="auth-role">
+          <legend>Account type</legend>
+          <label>
+            <input type="radio" name="role" value="patient" [(ngModel)]="userRole">
+            <strong>Patient</strong>
+            <span>Book and manage appointments</span>
+          </label>
+          <label>
+            <input type="radio" name="role" value="doctor" [(ngModel)]="userRole">
+            <strong>Doctor</strong>
+            <span>Manage your profile and schedule</span>
+          </label>
+        </fieldset>
+        <div class="auth-pair">
+          <div class="auth-field">
+            <label for="firstName">First name</label>
+            <input id="firstName" name="firstName" autocomplete="given-name" [(ngModel)]="firstName" required>
           </div>
-
-          <!-- Register Form -->
-          <form (ngSubmit)="onRegister()" class="space-y-3">
-
-            <!-- User Role Selection -->
-            <div class="flex gap-2 mb-4">
-              <button
-                type="button"
-                (click)="userRole = 'patient'"
-                [ngClass]="userRole === 'patient' ? 'bg-white text-[#2caea9]' : 'bg-white/20 text-white border border-white/30'"
-                class="flex-1 py-2 px-3 rounded-lg font-semibold transition-all text-sm"
-              >
-                👤 Patient
-              </button>
-              <button
-                type="button"
-                (click)="userRole = 'doctor'"
-                [ngClass]="userRole === 'doctor' ? 'bg-white text-[#2caea9]' : 'bg-white/20 text-white border border-white/30'"
-                class="flex-1 py-2 px-3 rounded-lg font-semibold transition-all text-sm"
-              >
-                👨‍⚕️ Doctor
-              </button>
-            </div>
-
-            <!-- First Name & Last Name Fields -->
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="firstName" class="block text-xs font-medium text-white mb-1">First Name</label>
-                <input
-                  id="firstName"
-                  type="text"
-                  [(ngModel)]="firstName"
-                  name="firstName"
-                  placeholder="John"
-                  class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-              </div>
-
-              <div>
-                <label for="lastName" class="block text-xs font-medium text-white mb-1">Last Name</label>
-                <input
-                  id="lastName"
-                  type="text"
-                  [(ngModel)]="lastName"
-                  name="lastName"
-                  placeholder="Doe"
-                  class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-              </div>
-            </div>
-
-            <!-- Email Field -->
-            <div>
-              <label for="email" class="block text-xs font-medium text-white mb-1">Email</label>
-              <input
-                id="email"
-                type="email"
-                [(ngModel)]="email"
-                name="email"
-                placeholder="you@example.com"
-                class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                required
-              >
-            </div>
-
-            <!-- Password Field -->
-            <div>
-              <label for="password" class="block text-xs font-medium text-white mb-1">Password</label>
-              <div class="relative">
-                <input
-                  id="password"
-                  [type]="showPassword ? 'text' : 'password'"
-                  [(ngModel)]="password"
-                  name="password"
-                  placeholder="••••••••"
-                  class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-                <button
-                  type="button"
-                  (click)="togglePasswordVisibility()"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-xs"
-                >
-                  {{ showPassword ? '👁️' : '👁️‍🗨️' }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Confirm Password Field -->
-            <div>
-              <label for="confirmPassword" class="block text-xs font-medium text-white mb-1">Confirm Password</label>
-              <div class="relative">
-                <input
-                  id="confirmPassword"
-                  [type]="showConfirmPassword ? 'text' : 'password'"
-                  [(ngModel)]="confirmPassword"
-                  name="confirmPassword"
-                  placeholder="••••••••"
-                  class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-                <button
-                  type="button"
-                  (click)="toggleConfirmPasswordVisibility()"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white text-xs"
-                >
-                  {{ showConfirmPassword ? '👁️' : '👁️‍🗨️' }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Doctor-Specific Fields -->
-            <div *ngIf="userRole === 'doctor'" class="space-y-3 pt-3 border-t border-white/20">
-              <div>
-                <label for="speciality" class="block text-xs font-medium text-white mb-1">Speciality</label>
-                <select
-                  id="speciality"
-                  [(ngModel)]="specialityId"
-                  name="specialityId"
-                  class="w-full px-3 py-2 bg-white border border-white/20 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-                  <option value="" disabled>Select Speciality</option>
-                  <option *ngFor="let spec of specialities" [value]="spec.id">{{ spec.specialiteName }}</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="city" class="block text-xs font-medium text-white mb-1">City</label>
-                <select
-                  id="city"
-                  [(ngModel)]="cityId"
-                  name="cityId"
-                  class="w-full px-3 py-2 bg-white border border-white/20 rounded-lg text-gray-800 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-                  <option value="" disabled>Select City</option>
-                  <option *ngFor="let city of cities" [value]="city.id">{{ city.cityName }}</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="medicalLicence" class="block text-xs font-medium text-white mb-1">Medical License</label>
-                <input
-                  id="medicalLicence"
-                  type="text"
-                  [(ngModel)]="medicalLicence"
-                  name="medicalLicence"
-                  placeholder="License number"
-                  class="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white text-sm"
-                  required
-                >
-              </div>
-            </div>
-
-            <!-- Register Button -->
-            <button
-              type="submit"
-              [disabled]="loading"
-              class="w-full py-2 bg-white text-[#2caea9] font-bold rounded-lg hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed text-sm mt-2"
-            >
-              <span *ngIf="!loading">Create Account</span>
-              <span *ngIf="loading">Creating...</span>
+          <div class="auth-field">
+            <label for="lastName">Last name</label>
+            <input id="lastName" name="lastName" autocomplete="family-name" [(ngModel)]="lastName" required>
+          </div>
+        </div>
+        <div class="auth-field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" [(ngModel)]="email" required
+                 [attr.aria-invalid]="errorField === 'email' ? true : null"
+                 [attr.aria-describedby]="errorField === 'email' ? 'register-email-error' : null">
+          <p id="register-email-error" class="field-feedback" role="status">{{ errorField === 'email' ? errorMessage : '' }}</p>
+        </div>
+        <div class="auth-field">
+          <label for="password">Password</label>
+          <div class="auth-secret">
+            <input id="password" name="password" [type]="showPassword ? 'text' : 'password'"
+                   autocomplete="new-password" [(ngModel)]="password" minlength="8" required
+                   [attr.aria-invalid]="errorField === 'password' ? true : null"
+                   [attr.aria-describedby]="errorField === 'password' ? 'register-password-error' : 'password-hint'">
+            <button type="button" (click)="togglePasswordVisibility()" aria-controls="password"
+                    aria-label="Show password" [attr.aria-pressed]="showPassword"
+                    [title]="showPassword ? 'Hide password' : 'Show password'">
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use [attr.href]="showPassword ? '/password-visibility.svg#eye-off' : '/password-visibility.svg#eye'"/>
+              </svg>
             </button>
-          </form>
-
-          <!-- Sign In Link -->
-          <p class="text-center text-white/80 text-xs mt-4">
-            Already have an account?
-            <a routerLink="/auth/login" class="text-white font-bold hover:text-gray-100">Sign in</a>
-          </p>
-        </div>
-      </div>
-
-      <!-- Right Side - Platform Info -->
-      <div class="w-full lg:w-1/2 bg-white flex items-center justify-center px-6 py-8">
-        <div class="w-full max-w-sm text-center">
-
-          <!-- Logo -->
-          <div class="mb-6">
-            <img src="/DocLine_Logo.png" alt="DocLine Logo" class="h-16 w-16 mx-auto mb-3">
-            <h2 class="text-2xl font-bold text-gray-800">DocLine</h2>
           </div>
+          <p id="password-hint" class="auth-hint">Use at least 8 characters.</p>
+          <p id="register-password-error" class="field-feedback" role="status">{{ errorField === 'password' ? errorMessage : '' }}</p>
+        </div>
+        <div class="auth-field">
+          <label for="confirmPassword">Confirm password</label>
+          <div class="auth-secret">
+            <input id="confirmPassword" name="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'"
+                   autocomplete="new-password" [(ngModel)]="confirmPassword" required
+                   [attr.aria-invalid]="errorField === 'confirm' ? true : null"
+                   [attr.aria-describedby]="errorField === 'confirm' ? 'register-confirm-error' : null">
+            <button type="button" (click)="toggleConfirmPasswordVisibility()" aria-controls="confirmPassword"
+                    aria-label="Show password confirmation" [attr.aria-pressed]="showConfirmPassword"
+                    [title]="showConfirmPassword ? 'Hide confirmation' : 'Show confirmation'">
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <use [attr.href]="showConfirmPassword ? '/password-visibility.svg#eye-off' : '/password-visibility.svg#eye'"/>
+              </svg>
+            </button>
+          </div>
+          <p id="register-confirm-error" class="field-feedback" role="status">{{ errorField === 'confirm' ? errorMessage : '' }}</p>
+        </div>
 
-          <!-- Description -->
-          <div class="space-y-4">
-            <div>
-              <h3 class="text-lg font-bold text-gray-800 mb-1">Join Our Platform</h3>
-              <p class="text-gray-600 text-sm">Connect with healthcare professionals seamlessly.</p>
+        @if (userRole === 'doctor') {
+          <div class="auth-pair">
+            <div class="auth-field">
+              <label for="speciality">Specialty</label>
+              <select id="speciality" name="specialityId" [(ngModel)]="specialityId" required>
+                <option value="">Choose a specialty</option>
+                @for (speciality of specialities; track speciality.id) {
+                  <option [value]="speciality.id">{{ speciality.specialiteName }}</option>
+                }
+              </select>
             </div>
-
-            <!-- Features -->
-            <div class="space-y-3 pt-4 border-t border-gray-200">
-              <div class="flex flex-col items-center gap-2 text-center">
-                <span class="text-2xl">🏥</span>
-                <div>
-                  <h4 class="font-bold text-gray-800 text-sm">Expert Doctors</h4>
-                  <p class="text-xs text-gray-600">Verified professionals</p>
-                </div>
-              </div>
-
-              <div class="flex flex-col items-center gap-2 text-center">
-                <span class="text-2xl">🔒</span>
-                <div>
-                  <h4 class="font-bold text-gray-800 text-sm">Secure & Private</h4>
-                  <p class="text-xs text-gray-600">Industry-leading encryption</p>
-                </div>
-              </div>
-
-              <div class="flex flex-col items-center gap-2 text-center">
-                <span class="text-2xl">⏱️</span>
-                <div>
-                  <h4 class="font-bold text-gray-800 text-sm">Easy Booking</h4>
-                  <p class="text-xs text-gray-600">In just a few clicks</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Stats -->
-            <div class="pt-4 border-t border-gray-200 grid grid-cols-3 gap-2">
-              <div>
-                <div class="text-lg font-bold text-[#2caea9]">50K+</div>
-                <p class="text-xs text-gray-600">Users</p>
-              </div>
-              <div>
-                <div class="text-lg font-bold text-[#2caea9]">200+</div>
-                <p class="text-xs text-gray-600">Doctors</p>
-              </div>
-              <div>
-                <div class="text-lg font-bold text-[#2caea9]">99.9%</div>
-                <p class="text-xs text-gray-600">Uptime</p>
-              </div>
+            <div class="auth-field">
+              <label for="city">City</label>
+              <select id="city" name="cityId" [(ngModel)]="cityId" required>
+                <option value="">Choose a city</option>
+                @for (city of cities; track city.id) {
+                  <option [value]="city.id">{{ city.cityName }}</option>
+                }
+              </select>
             </div>
           </div>
-        </div>
-      </div>
-
+          <div class="auth-field">
+            <label for="medicalLicence">Medical licence</label>
+            <input id="medicalLicence" name="medicalLicence" [(ngModel)]="medicalLicence" required>
+          </div>
+        }
+        <p class="field-feedback" role="status">{{ errorField === 'form' ? errorMessage : '' }}</p>
+        <button type="submit" class="auth-submit" [disabled]="loading" [attr.aria-busy]="loading">
+          {{ loading ? 'Creating account…' : 'Create account' }}
+        </button>
+      </form>
+      <p class="auth-switch">Already registered? <a routerLink="/auth/login">Sign in</a></p>
+      }
     </div>
   </div>
-</div>
-
-<!-- Doctor Pending Approval Modal -->
-<div *ngIf="showDoctorPendingModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 px-4">
-  <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 text-center">
-    <!-- Icon -->
-    <div class="w-20 h-20 mx-auto mb-6 bg-[#2caea9]/10 rounded-full flex items-center justify-center">
-      <svg class="w-10 h-10 text-[#2caea9]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-      </svg>
-    </div>
-
-    <!-- Title -->
-    <h2 class="text-2xl font-bold text-gray-800 mb-3">Account Pending Activation</h2>
-
-    <!-- Message -->
-    <p class="text-gray-600 mb-6">
-      Your application is currently under review. Our team will verify your credentials and activate your account shortly.
-    </p>
-
-    <!-- Info Box -->
-    <div class="bg-[#2caea9]/5 border border-[#2caea9]/20 rounded-xl p-4 mb-6">
-      <div class="flex items-start gap-3 text-left">
-        <svg class="w-5 h-5 text-[#2caea9] mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-        </svg>
-        <p class="text-sm text-gray-600">
-          You will receive an email notification once your account has been activated. This process typically takes 1-2 business days.
-        </p>
-      </div>
-    </div>
-
-    <!-- Close Button -->
-    <button
-      (click)="closeModalAndNavigate()"
-      class="w-full py-3 bg-[#2caea9] text-white font-bold rounded-lg hover:bg-[#238f8a] transition-colors"
-    >
-      I Understand
-    </button>
-  </div>
-</div>
-
-<style>
-  .form-group label {
-    display: block;
-  }
-
-  /* Style for select dropdowns */
-  select {
-    appearance: none;
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-    background-repeat: no-repeat;
-    background-position: right 0.5rem center;
-    background-size: 1.5em 1.5em;
-    padding-right: 2.5rem;
-  }
-
-  select option {
-    color: #1f2937;
-    background-color: white;
-  }
-
-  select option:checked {
-    background-color: #2caea9;
-    color: white;
-  }
-</style>
-
-
-
-
+</section>

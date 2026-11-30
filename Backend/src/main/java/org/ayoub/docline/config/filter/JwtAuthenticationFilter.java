@@ -1,6 +1,8 @@
 package org.ayoub.docline.config.filter;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,34 +34,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
 
         final String authHeader = request.getHeader("Authorization");
-        final String jwt;
-        final String userEmail;
-
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        jwt = authHeader.substring(7);
-        userEmail = jwtService.extractUsername(jwt);
-
-        if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
-
-            if (jwtService.isTokenValid(jwt, userDetails)) {
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
-                        null,
-                        userDetails.getAuthorities()
-                );
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-                System.out.println("Authenticated User: " + userEmail + ", Authorities: " + userDetails.getAuthorities());
-            } else {
-                 System.out.println("Invalid Token for user: " + userEmail);
+        String jwt = authHeader.substring(7);
+        try {
+            String email = jwtService.extractUsername(jwt);
+            if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                UserDetails user = userDetailsService.loadUserByUsername(email);
+                if (user.isEnabled() && user.isAccountNonLocked()
+                        && jwtService.isTokenValid(jwt, user) && !jwtService.isRevoked(jwt)) {
+                    var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
-        } else {
-             if (authHeader != null) System.out.println("Security Context already present or Email null. Context: " + SecurityContextHolder.getContext().getAuthentication());
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException ex) {
+            // An invalid bearer credential must never establish an authenticated session.
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);

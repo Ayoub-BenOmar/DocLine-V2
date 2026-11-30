@@ -5,11 +5,13 @@ import { guestGuard } from './core/guards/guest.guard';
 export const routes: Routes = [
     {
         path: 'auth/login',
+        title: 'Login | DocLine',
         canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/login/login.component').then(m => m.LoginComponent)
     },
     {
         path: 'auth/register',
+        title: 'Sign up | DocLine',
         canActivate: [guestGuard],
         loadComponent: () => import('./features/auth/register/register.component').then(m => m.RegisterComponent)
     },
