@@ -1,50 +1,62 @@
-<!-- Fixed Navbar -->
-<nav class="fixed top-0 left-0 right-0 bg-white border-b border-gray-200 z-50">
-  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-    <!-- Left side: Logo + Navigation -->
-    <div class="flex items-center gap-12">
-      <!-- Logo -->
-      <a routerLink="/" class="flex items-center gap-3 hover:opacity-90 transition">
-        <img src="/DocLine_Logo.png" alt="DocLine Logo" class="h-10 w-10">
-        <span class="text-xl font-bold text-[#2caea9]">DocLine</span>
-      </a>
+<header class="site-header" (keydown.escape)="closeAllMenus()">
+  <div class="header-inner">
+    <a routerLink="/" class="brand" aria-label="DocLine home" (click)="closeMenu()">
+      <img class="brand-wordmark" src="/docline-navbar.png" alt="" width="449" height="103">
+    </a>
 
-      <!-- Navigation Links -->
-      <div class="hidden md:flex items-center gap-8">
-        <a routerLink="/" routerLinkActive="text-[#2caea9]" [routerLinkActiveOptions]="{ exact: true }"
-           class="text-gray-700 hover:text-[#2caea9] font-medium transition">Home</a>
-        <a routerLink="/doctors"
-           class="text-gray-700 hover:text-[#2caea9] font-medium transition">Doctors</a>
-        <a href="#about"
-           class="text-gray-700 hover:text-[#2caea9] font-medium transition">About</a>
-        <a href="#contact"
-           class="text-gray-700 hover:text-[#2caea9] font-medium transition">Contact Us</a>
+    <button #menuButton type="button" class="menu-toggle"
+            aria-controls="site-navigation" [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(!menuOpen())">
+      <span class="menu-icon" [class.is-open]="menuOpen()" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span>Menu</span>
+    </button>
+
+    <div id="site-navigation" class="header-links" [class.is-open]="menuOpen()">
+      <nav class="site-links" aria-label="Main navigation">
+        <a routerLink="/" routerLinkActive="current" ariaCurrentWhenActive="page"
+           [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'exact' }"
+           (click)="closeMenu()">Home</a>
+        <a routerLink="/doctors" routerLinkActive="current" ariaCurrentWhenActive="page"
+           (click)="closeMenu()">Doctors</a>
+        <a routerLink="/" fragment="about" (click)="closeMenu()">About</a>
+        <a routerLink="/" fragment="contact" (click)="closeMenu()">Contact Us</a>
+      </nav>
+      <div class="account-links">
+        @if (dashboard(); as path) {
+          <details #profileDetails class="profile-menu">
+            <summary class="profile-trigger" aria-label="Open account menu">
+              <span class="profile-avatar" aria-hidden="true">{{ userInitials() }}</span>
+              <span class="profile-summary">
+                <strong>{{ userName() }}</strong>
+                <span>{{ userRoleLabel() }}</span>
+              </span>
+              <span class="profile-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="profile-popover">
+              <div class="profile-identity">
+                <span class="profile-avatar profile-avatar-large" aria-hidden="true">{{ userInitials() }}</span>
+                <div>
+                  <strong>{{ userName() }}</strong>
+                  @if (userEmail()) {
+                    <span>{{ userEmail() }}</span>
+                  }
+                </div>
+              </div>
+              <div class="profile-actions">
+                <a [routerLink]="path" (click)="closeMenu()">Open dashboard</a>
+                <button type="button" (click)="logout()">Sign out</button>
+              </div>
+            </div>
+          </details>
+        } @else {
+          <a class="sign-in-link" routerLink="/auth/login" routerLinkActive="current"
+             ariaCurrentWhenActive="page" (click)="closeMenu()">Sign in</a>
+          <a class="create-account-link" routerLink="/auth/register" routerLinkActive="current"
+             ariaCurrentWhenActive="page" (click)="closeMenu()">Create account</a>
+        }
       </div>
     </div>
-
-    <!-- Auth Buttons -->
-    <div class="flex items-center gap-3">
-      <ng-container *ngIf="!isAuthenticated">
-        <a routerLink="/auth/login"
-           class="px-6 py-2 text-[#2caea9] border-2 border-[#2caea9] rounded-lg font-semibold hover:bg-[#2caea9] hover:text-white transition">
-          Login
-        </a>
-        <a routerLink="/auth/register"
-           class="px-6 py-2 bg-[#2caea9] text-white rounded-lg hover:bg-[#238b82] font-medium">
-          Sign Up
-        </a>
-      </ng-container>
-      <ng-container *ngIf="isAuthenticated">
-        <span class="text-gray-700 font-semibold text-sm">{{ userName }}</span>
-        <a [routerLink]="getRolePath()"
-           class="px-4 py-2 bg-[#2caea9] text-white rounded-lg font-semibold hover:bg-[#238f8a] transition">
-          Dashboard
-        </a>
-        <button (click)="logout()"
-                class="px-4 py-2 text-red-500 border-2 border-red-500 rounded-lg font-semibold hover:bg-red-500 hover:text-white transition">
-          Logout
-        </button>
-      </ng-container>
-    </div>
   </div>
-</nav>
+</header>
