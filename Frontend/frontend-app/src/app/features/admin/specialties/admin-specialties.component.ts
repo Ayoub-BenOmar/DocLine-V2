@@ -1,17 +1,21 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { InlineFeedbackComponent } from '../../../shared/components/inline-feedback/inline-feedback.component';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AdminService, Specialty } from '../services/admin.service';
-import { NotificationService } from '../../../core/services/notification.service';
+import { InlineFeedbackService } from '../../../core/services/inline-feedback.service';
 
 @Component({
     selector: 'app-admin-specialties',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, InlineFeedbackComponent],
+    providers: [InlineFeedbackService],
     templateUrl: './admin-specialties.component.html',
     styleUrl: './admin-specialties.component.css'
 })
 export class AdminSpecialtiesComponent implements OnInit {
+    private readonly confirmation = inject(ConfirmationService);
     specialties: Specialty[] = [];
     newSpecialtyName = '';
     editingId: number | null = null;
@@ -24,7 +28,7 @@ export class AdminSpecialtiesComponent implements OnInit {
     constructor(
         private adminService: AdminService,
         private cdr: ChangeDetectorRef,
-        private notificationService: NotificationService
+        private feedback: InlineFeedbackService
     ) { }
 
     ngOnInit(): void {
@@ -33,6 +37,7 @@ export class AdminSpecialtiesComponent implements OnInit {
 
     loadSpecialties(): void {
         this.loading = true;
+        this.error = '';
         this.cdr.detectChanges();
         this.adminService.getAllSpecialties().subscribe({
             next: (data) => {
@@ -50,8 +55,9 @@ export class AdminSpecialtiesComponent implements OnInit {
     }
 
     addSpecialty(): void {
+        this.feedback.clear('create');
         if (!this.newSpecialtyName.trim()) {
-            this.notificationService.warning('Invalid Input', 'Please enter a specialty name');
+            this.feedback.warning('Please enter a specialty name', 'create');
             return;
         }
 
@@ -64,18 +70,19 @@ export class AdminSpecialtiesComponent implements OnInit {
                 this.newSpecialtyName = '';
                 this.addingSpecialty = false;
                 this.cdr.detectChanges();
-                this.notificationService.success('Specialty Added', 'Specialty has been added successfully');
+                this.feedback.success('Specialty has been added successfully');
             },
             error: (err) => {
                 console.error('Error adding specialty:', err);
                 this.addingSpecialty = false;
                 this.cdr.detectChanges();
-                this.notificationService.error('Failed', 'Failed to add specialty');
+                this.feedback.error('Failed to add specialty', 'create');
             }
         });
     }
 
     startEdit(specialty: Specialty): void {
+        this.feedback.clear('edit');
         this.editingId = specialty.id ?? null;
         this.editingName = specialty.specialiteName;
         this.cdr.detectChanges();
@@ -88,8 +95,9 @@ export class AdminSpecialtiesComponent implements OnInit {
     }
 
     saveEdit(specialty: Specialty): void {
+        this.feedback.clear('edit');
         if (!this.editingName.trim()) {
-            this.notificationService.warning('Invalid Input', 'Specialty name cannot be empty');
+            this.feedback.warning('Specialty name cannot be empty', 'edit');
             return;
         }
 
@@ -99,18 +107,18 @@ export class AdminSpecialtiesComponent implements OnInit {
                 specialty.specialiteName = this.editingName;
                 this.editingId = null;
                 this.cdr.detectChanges();
-                this.notificationService.success('Specialty Updated', 'Specialty has been updated successfully');
+                this.feedback.success('Specialty has been updated successfully');
             },
             error: (err) => {
                 console.error('Error updating specialty:', err);
                 this.cdr.detectChanges();
-                this.notificationService.error('Failed', 'Failed to update specialty');
+                this.feedback.error('Failed to update specialty', 'edit');
             }
         });
     }
 
-    deleteSpecialty(specialty: Specialty): void {
-        if (confirm(`Are you sure you want to delete "${specialty.specialiteName}"?`)) {
+    async deleteSpecialty(specialty: Specialty): Promise<void> {
+        if (await this.confirmation.ask('Delete specialty', `Remove ${specialty.specialiteName} from the specialty directory.`)) {
             this.adminService.deleteSpecialty(specialty.id!).subscribe({
                 next: () => {
                     const index = this.specialties.indexOf(specialty);
@@ -118,12 +126,12 @@ export class AdminSpecialtiesComponent implements OnInit {
                         this.specialties.splice(index, 1);
                     }
                     this.cdr.detectChanges();
-                    this.notificationService.success('Specialty Deleted', 'Specialty has been deleted successfully');
+                    this.feedback.success('Specialty has been deleted successfully');
                 },
                 error: (err) => {
                     console.error('Error deleting specialty:', err);
                     this.cdr.detectChanges();
-                    this.notificationService.error('Failed', 'Failed to delete specialty');
+                    this.feedback.error('Failed to delete specialty');
                 }
             });
         }

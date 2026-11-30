@@ -59,16 +59,40 @@ export interface DashboardStatistics {
     lastPendingDoctors: Doctor[];
 }
 
+export interface AnalyticsMetric { current: number; previous: number | null; }
+export interface AnalyticsPoint { date: string; count: number; }
+export interface AnalyticsCity { id: number; name: string; count: number; }
+export interface AnalyticsSpecialty { id: number; name: string; count: number; }
+export interface AnalyticsCell { cityId: number; specialtyId: number; appointments: number; activeDoctors: number; }
+export interface AppointmentAnalytics {
+    appointmentsBooked: AnalyticsMetric;
+    activeDoctors: AnalyticsMetric;
+    newPatients: AnalyticsMetric;
+    cancellationRate: AnalyticsMetric;
+    trend: AnalyticsPoint[];
+    byCity: AnalyticsCity[];
+    bySpecialty: AnalyticsSpecialty[];
+    cities: AnalyticsCity[];
+    specialties: AnalyticsSpecialty[];
+    heatmap: AnalyticsCell[];
+}
+
 @Injectable({
     providedIn: 'root'
 })
 export class AdminService {
-    private apiUrl = 'http://localhost:8080/api/admin';
+    private apiUrl = '/api/admin';
 
     constructor(private http: HttpClient) { }
 
     getDashboardStatistics(): Observable<DashboardStatistics> {
         return this.http.get<DashboardStatistics>(`${this.apiUrl}/statistics/dashboard`);
+    }
+
+    getAppointmentAnalytics(days: number, cityId?: number): Observable<AppointmentAnalytics> {
+        const params: Record<string, string> = { days: String(days) };
+        if (cityId) params['cityId'] = String(cityId);
+        return this.http.get<AppointmentAnalytics>(`${this.apiUrl}/statistics/appointments`, { params });
     }
 
     getAllPatients(): Observable<Patient[]> {

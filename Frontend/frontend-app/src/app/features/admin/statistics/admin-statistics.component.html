@@ -1,145 +1,66 @@
-<div class="stats-container">
-
-  <header class="page-header">
-    <h1 class="page-title">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-      Operational Analytics
-    </h1>
-    <p class="text-slate-500 font-medium">Regional & clinical saturation metrics</p>
+<div class="analytics-page">
+  <header class="analytics-header">
+    <div><h1>Statistics</h1><p>Appointments and care coverage across DocLine.</p></div>
+    <div class="filters">
+      <label>Period<select [(ngModel)]="days" (change)="applyFilters()"><option [ngValue]="7">Last 7 days</option><option [ngValue]="30">Last 30 days</option><option [ngValue]="90">Last 90 days</option></select></label>
+      <label>City<select [(ngModel)]="cityId" (change)="applyFilters()"><option [ngValue]="0">All cities</option>@for (city of cities; track city.id) { <option [ngValue]="city.id">{{ city.cityName }}</option> }</select></label>
+    </div>
   </header>
-
-  <!-- Loading State -->
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-24">
-    <div class="h-12 w-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
-    <p class="mt-4 text-slate-500 font-bold tracking-widest">Compiling Analytics Data...</p>
-  </div>
-
-  <!-- Error State -->
-  <div *ngIf="error && !loading" class="error-box">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-    <p class="font-bold">Registry synchronization failed: {{ error }}</p>
-  </div>
-
-  <!-- Content -->
-  <div *ngIf="!loading" class="space-y-8">
-
-    <!-- Top Cities & Specialties Combined Section -->
-    <section class="bg-white rounded-xl border border-[#e2e8f0] shadow-sm p-8">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <!-- Top Cities -->
-        <div>
-          <h2 class="section-title mb-6">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            Elite Practice Regions
-          </h2>
-
-          <div *ngIf="getTopCities().length > 0" class="space-y-4">
-            <div *ngFor="let city of getTopCities(); let i = index" class="bg-[#f8fafc] rounded-xl p-4 border border-[#e2e8f0]">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg font-bold text-[#0d1117]">{{ city.cityName }}</h3>
-                <span class="text-2xl font-bold text-[#2caea9]">0{{ i + 1 }}</span>
-              </div>
-              <div class="flex items-baseline gap-2 mb-3">
-                <span class="text-2xl font-bold text-[#2caea9]">{{ city.doctorCount }}</span>
-                <span class="text-sm text-[#64748b]">active specialists</span>
-              </div>
-              <div class="progress-container">
-                <div class="progress-fill" [style.width]="(city.doctorCount / (getTopCities()[0].doctorCount || 1) * 100) + '%'"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Top Specialties -->
-        <div>
-          <h2 class="section-title mb-6">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
-            Top Performing Disciplines
-          </h2>
-
-          <div *ngIf="getTopSpecialties().length > 0" class="space-y-4">
-            <div *ngFor="let specialty of getTopSpecialties(); let i = index" class="bg-[#f8fafc] rounded-xl p-4 border border-[#e2e8f0]">
-              <div class="flex items-center justify-between mb-2">
-                <h3 class="text-lg font-bold text-[#0d1117]">{{ specialty.specialiteName }}</h3>
-                <span class="text-2xl font-bold text-[#2caea9]">0{{ i + 1 }}</span>
-              </div>
-              <div class="flex items-baseline gap-2 mb-3">
-                <span class="text-2xl font-bold text-[#2caea9]">{{ specialty.doctorCount }}</span>
-                <span class="text-sm text-[#64748b]">practitioners</span>
-              </div>
-              <div class="progress-container">
-                <div class="progress-fill" [style.width]="(specialty.doctorCount / (getTopSpecialties()[0].doctorCount || 1) * 100) + '%'"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+  <p class="definition">Appointments use the scheduled visit date. Changes compare with the preceding period of equal length. City uses the doctor's practice for appointments and the patient's city for registrations.</p>
+  @if (loading) { <div class="state" role="status">Loading statistics…</div> }
+  @else if (error || !analytics) { <div class="state" role="status">Statistics could not be loaded. <button type="button" (click)="retry()">Try again</button></div> }
+  @else {
+    <section class="kpi-grid" aria-label="Key statistics">
+      <article class="kpi"><h2>Appointments booked</h2><strong>{{ analytics.appointmentsBooked.current }}</strong><span class="change">{{ change(analytics.appointmentsBooked) }}</span></article>
+      <article class="kpi"><h2>Active doctors</h2><strong>{{ analytics.activeDoctors.current }}</strong><span class="change">{{ change(analytics.activeDoctors) }}</span></article>
+      <article class="kpi"><h2>New patients</h2><strong>{{ analytics.newPatients.current }}</strong><span class="change">{{ change(analytics.newPatients) }}</span></article>
+      <article class="kpi"><h2>Cancellation rate</h2><strong>{{ analytics.cancellationRate.current | number:'1.1-1' }}%</strong><span class="change">{{ change(analytics.cancellationRate, true) }}</span></article>
     </section>
 
-    <!-- All Cities Detail Table -->
-    <div class="table-card">
-      <h2 class="section-title mb-8">Registry Breakdown: Cities</h2>
-      <div class="overflow-x-auto">
-        <table class="premium-table">
-          <thead>
-            <tr>
-              <th>Geographic Location</th>
-              <th>Practitioner Count</th>
-              <th>Saturation Ratio</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let city of cities">
-              <td class="font-bold text-[#0d1117]">{{ city.cityName }}</td>
-              <td>
-                <span class="count-badge">{{ getTotalDoctorsInCity(city.cityName) }} Doctors</span>
-              </td>
-              <td>
-                <div class="flex items-center gap-4">
-                  <div class="progress-container flex-1">
-                    <div class="progress-fill" [style.width]="(getTotalDoctorsInCity(city.cityName) / (cityStatistics[0]?.doctorCount || 1) * 100) + '%'"></div>
-                  </div>
-                  <span class="text-xs font-bold text-slate-500 w-8">{{ ((getTotalDoctorsInCity(city.cityName) / (cityStatistics[0]?.doctorCount || 1)) * 100).toFixed(0) }}%</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+    <section class="surface trend">
+      <div class="section-heading"><h2>Appointments over time</h2><p>Scheduled visits in the selected period</p></div>
+      <div class="chart">
+        <svg viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Appointments over time line chart">
+          <path d="M20 176H620 M20 104H620 M20 31H620" class="grid-lines"></path>
+          <polyline [attr.points]="trendPoints()" fill="none" stroke="#1b7a76" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+        </svg>
+        <div class="chart-axis"><span>{{ analytics.trend[0]?.date | date:'d MMM' }}</span><span>{{ analytics.trend[analytics.trend.length - 1]?.date | date:'d MMM' }}</span></div>
       </div>
+      <table class="sr-only"><caption>Appointments per day</caption><thead><tr><th scope="col">Date</th><th scope="col">Appointments</th></tr></thead><tbody>@for (point of analytics.trend; track point.date) { <tr><td>{{ point.date }}</td><td>{{ point.count }}</td></tr> }</tbody></table>
+    </section>
+
+    <div class="breakdowns">
+      <section class="surface">
+        <div class="section-heading"><h2>Appointments by city</h2><p>Sorted by booking volume</p></div>
+        @for (city of analytics.byCity; track city.id) {
+          <div class="bar-row"><div><strong>{{ city.name }}</strong><span>{{ city.count }}</span></div><div class="bar-track"><span [style.width.%]="barWidth(city)"></span></div></div>
+        } @empty { <p class="empty">No cities available.</p> }
+      </section>
+      <section class="surface">
+        <div class="section-heading"><h2>Share by specialty</h2><p>Distribution of scheduled appointments</p></div>
+        @if (analytics.bySpecialty.length) {
+          <div class="donut-layout"><div class="donut" [style.background]="donut()" role="img" aria-label="Appointment share by specialty"></div>
+            <ul class="legend">@for (specialty of analytics.bySpecialty; track specialty.id; let index = $index) {
+              <li><i [style.backgroundColor]="colors[index % colors.length]" aria-hidden="true"></i><span>{{ specialty.name }}</span><strong>{{ specialty.count }}</strong></li>
+            }</ul>
+          </div>
+        } @else { <p class="empty">No specialty appointments in this period.</p> }
+      </section>
     </div>
 
-    <!-- All Specialties Detail Table -->
-    <div class="table-card">
-      <h2 class="section-title mb-8">Registry Breakdown: Disciplines</h2>
-      <div class="overflow-x-auto">
-        <table class="premium-table">
-          <thead>
-            <tr>
-              <th>Medical Focus</th>
-              <th>Practitioner Count</th>
-              <th>Service Volume</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let specialty of specialties">
-              <td class="font-bold text-[#0d1117]">{{ specialty.specialiteName }}</td>
-              <td>
-                <span class="count-badge" style="color: #2caea9; border-color: #2caea9;">{{ getTotalDoctorsInSpecialty(specialty.specialiteName) }} Docs</span>
-              </td>
-              <td>
-                <div class="flex items-center gap-4">
-                  <div class="progress-container flex-1">
-                    <div class="progress-fill" [style.width]="(getTotalDoctorsInSpecialty(specialty.specialiteName) / (specialtyStatistics[0]?.doctorCount || 1) * 100) + '%'"></div>
-                  </div>
-                  <span class="text-xs font-bold text-slate-500 w-8">{{ ((getTotalDoctorsInSpecialty(specialty.specialiteName) / (specialtyStatistics[0]?.doctorCount || 1)) * 100).toFixed(0) }}%</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div>
+    <section class="surface heatmap-section">
+      <div class="section-heading"><h2>City × specialty</h2><p>Appointment volume and active doctor coverage</p></div>
+      <div class="heatmap-scroll"><table class="heatmap"><thead><tr><th scope="col">City</th>@for (specialty of analytics.specialties; track specialty.id) { <th scope="col">{{ specialty.name }}</th> }</tr></thead>
+        <tbody>@for (city of analytics.cities; track city.id) { <tr><th scope="row">{{ city.name }}</th>@for (specialty of analytics.specialties; track specialty.id) {
+          @if (cell(city.id, specialty.id); as value) {
+            <td [style.backgroundColor]="heatColor(value.appointments)" [class.dark]="value.appointments && heatColor(value.appointments) === '#1b7a76'"
+                [attr.aria-label]="city.name + ', ' + specialty.name + ': ' + value.appointments + ' appointments, ' + value.activeDoctors + ' active ' + (value.activeDoctors === 1 ? 'doctor' : 'doctors')">
+              <strong>{{ value.appointments }}</strong><small>{{ value.activeDoctors ? value.activeDoctors + (value.activeDoctors === 1 ? ' doctor' : ' doctors') : 'No doctors' }}</small>
+            </td>
+          }
+        }</tr> }</tbody>
+      </table></div>
+      @if (!analytics.cities.length || !analytics.specialties.length) { <p class="empty">Add cities and specialties to see coverage.</p> }
+    </section>
+  }
 </div>
-

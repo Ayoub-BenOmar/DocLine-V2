@@ -9,6 +9,7 @@ import org.ayoub.docline.model.dto.CityStatisticDto;
 import org.ayoub.docline.model.dto.SpecialtyStatisticDto;
 
 import org.ayoub.docline.service.AdminService;
+import org.ayoub.docline.service.AdminAnalyticsService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -21,6 +22,15 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminAnalyticsService analyticsService;
+
+    @GetMapping("/statistics/appointments")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ResponseEntity<AdminAnalyticsService.Overview> getAppointmentStatistics(
+            @RequestParam(defaultValue = "30") int days,
+            @RequestParam(required = false) Integer cityId) {
+        return ResponseEntity.ok(analyticsService.overview(days, cityId));
+    }
 
     @GetMapping("/patients")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")

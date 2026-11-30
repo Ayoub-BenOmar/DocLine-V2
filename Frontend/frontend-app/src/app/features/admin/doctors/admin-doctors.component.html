@@ -1,127 +1,62 @@
-<div class="doctors-manage-container">
-
-  <header class="page-header">
-    <h1 class="page-title">Specialist Directory</h1>
-  </header>
-
-  <!-- Filter Navigation -->
-  <nav class="filter-tabs">
-    <button (click)="applyFilter('all')" [class.active]="currentFilter === 'all'" class="tab-btn">
-      All Specialists
-    </button>
-    <button (click)="applyFilter('pending')" [class.active]="currentFilter === 'pending'" class="tab-btn">
-      Pending Review
-    </button>
-    <button (click)="applyFilter('active')" [class.active]="currentFilter === 'active'" class="tab-btn">
-      Active Licenses
-    </button>
-    <button (click)="applyFilter('suspended')" [class.active]="currentFilter === 'suspended'" class="tab-btn">
-      Suspended
-    </button>
-    <button (click)="applyFilter('rejected')" [class.active]="currentFilter === 'rejected'" class="tab-btn">
-      Rejected
-    </button>
+<div class="directory-page">
+  <header class="directory-heading"><h1>Doctors</h1><p>Review applications and manage doctor access.</p></header>
+  <app-inline-feedback />
+  <nav class="directory-filters" aria-label="Doctor status">
+    @for (filter of ['all','pending','active','suspended','rejected']; track filter) {
+      <button type="button" (click)="selectFilter(filter)" [class.active]="currentFilter === filter" [attr.aria-pressed]="currentFilter === filter">{{ filter === 'all' ? 'All doctors' : filter === 'pending' ? 'Pending approval' : (filter | titlecase) }}</button>
+    }
   </nav>
-
-  <!-- Loading Overlay -->
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-20">
-    <div class="h-12 w-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
-    <p class="mt-4 text-[#64748b] font-medium">Synchronizing records...</p>
-  </div>
-
-  <!-- Grid Results -->
-  <div *ngIf="!loading" class="doctors-grid">
-
-    <div *ngFor="let doctor of filteredDoctors" class="doctor-card">
-
-      <!-- Card Top: Image & Vital Info -->
-      <div class="card-top">
-        <div class="photo-wrapper">
-          <img [src]="doctor.profilePic || '/doctor profile.png'" alt="Doctor" class="dr-photo">
-          <span class="status-badge" [ngClass]="{
-            'status-pending': doctor.status === 'PENDING_VERIFICATION',
-            'status-active': doctor.status === 'ACTIVE',
-            'status-suspended': doctor.status === 'SUSPENDED',
-            'status-rejected': doctor.status === 'REJECTED'
-          }">
-            {{ getStatusLabel(doctor.status) }}
-          </span>
-        </div>
-
-        <h3 class="dr-name">Dr. {{ doctor.name }} {{ doctor.lastName }}</h3>
-        <p class="dr-spec">{{ doctor.speciality || 'General Practitioner' }}</p>
-
-        <div class="dr-meta">
-          <div class="meta-item">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            {{ doctor.city || 'Unknown Region' }}
-          </div>
-          <div class="meta-item">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            {{ doctor.email }}
-          </div>
-        </div>
-      </div>
-
-      <!-- Card Stats -->
-      <div class="stats-row">
-        <span class="stat-label">Consultation Fee</span>
-        <span class="stat-value">{{ doctor.fees }} MAD</span>
-      </div>
-
-      <!-- Actions -->
-      <div class="card-actions">
-        <button (click)="viewDetails(doctor)" class="btn-admin btn-view">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-          Full Dossier
-        </button>
-
-        <!-- Approval Logic -->
-        <div *ngIf="doctor.status === 'PENDING_VERIFICATION'" class="flex gap-2">
-          <button (click)="approveDoctor(doctor.id)" class="btn-admin btn-approve flex-1">Approve</button>
-          <button (click)="rejectDoctor(doctor.id)" class="btn-admin btn-reject flex-1">Reject</button>
-        </div>
-
-        <!-- Management Logic -->
-        <button *ngIf="doctor.status === 'ACTIVE'" (click)="suspendDoctor(doctor.id)" class="btn-admin btn-suspend">
-          Suspend Access
-        </button>
-        <button *ngIf="doctor.status === 'SUSPENDED'" (click)="suspendDoctor(doctor.id)" class="btn-admin btn-approve">
-          Reinstate Access
-        </button>
-      </div>
-    </div>
-
-    <!-- Empty Placeholder -->
-    <div *ngIf="filteredDoctors.length === 0" class="empty-state">
-      <span class="empty-icon">📭</span>
-      <h3 class="text-xl font-bold text-[#0d1117]">No Specialists Found</h3>
-      <p class="text-[#64748b]">The current directory filter is empty.</p>
-    </div>
-
-  </div>
-
-  </div>
-
+  @if (loading) { <div class="directory-state" role="status">Loading doctors…</div> }
+  @else if (loadFailed) { <div class="directory-state" role="status">Doctors could not be loaded. <button type="button" (click)="loadDoctors()">Try again</button></div> }
+  @else { <div class="directory-table-wrap"><table class="directory-table doctors-table">
+    <thead><tr><th scope="col">Doctor</th><th scope="col">Specialty</th><th scope="col">City</th><th scope="col">Status</th><th scope="col">Fee</th><th scope="col" class="actions-heading">Actions</th></tr></thead>
+    <tbody>
+      @for (doctor of filteredDoctors; track doctor.id) {
+        <tr>
+          <td><div class="person-cell"><span class="person-avatar">
+            @if (doctor.profilePic && !failedPhotos.has(doctor.id)) { <img [src]="doctor.profilePic" alt="" (error)="failedPhotos.add(doctor.id)"> }
+            @else { {{ initials(doctor) }} }
+          </span><span><strong>Dr. {{ doctor.name }} {{ doctor.lastName }}</strong><small>{{ doctor.email }}</small></span></div></td>
+          <td>{{ doctor.speciality || '—' }}</td><td>{{ doctor.city || '—' }}</td>
+          <td><span class="status-pill" [attr.data-status]="doctor.status">{{ getStatusLabel(doctor.status) }}</span></td>
+          <td>{{ doctor.fees == null ? '—' : (doctor.fees + ' MAD') }}</td>
+          <td class="row-actions">
+            <button type="button" class="icon-action" [attr.aria-label]="'View details for Dr. ' + doctor.name + ' ' + doctor.lastName" title="View details" (click)="viewDetails(doctor)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+            @if (doctor.status === 'PENDING_VERIFICATION') {
+              <button type="button" class="icon-action" [attr.aria-label]="'Approve Dr. ' + doctor.name + ' ' + doctor.lastName" title="Approve" (click)="approveDoctor(doctor.id)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg></button>
+              <button type="button" class="icon-action danger" [attr.aria-label]="'Reject Dr. ' + doctor.name + ' ' + doctor.lastName" title="Reject" (click)="rejectDoctor(doctor.id)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+            }
+            @if (doctor.status === 'ACTIVE') { <button type="button" class="icon-action danger" [attr.aria-label]="'Suspend Dr. ' + doctor.name + ' ' + doctor.lastName" title="Suspend" (click)="suspendDoctor(doctor.id)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.5 5.5 13 13"/></svg></button> }
+            @if (doctor.status === 'SUSPENDED') { <button type="button" class="icon-action" [attr.aria-label]="'Restore Dr. ' + doctor.name + ' ' + doctor.lastName" title="Restore access" (click)="suspendDoctor(doctor.id)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg></button> }
+          </td>
+        </tr>
+      } @empty { <tr><td colspan="6" class="empty-row">No doctors in this view.</td></tr> }
+    </tbody>
+  </table></div> }
+</div>
 <!-- DETAILS MODAL -->
-<div class="modal-overlay" *ngIf="showDetailsModal && selectedDoctor" (click)="closeModal()">
+<dialog #detailsDialog class="modal-overlay" *ngIf="showDetailsModal && selectedDoctor"
+        aria-labelledby="doctor-details-title" (close)="onDetailsClosed()"
+        (click)="$event.target === $event.currentTarget && closeModal()">
 
   <div class="modal-card" (click)="$event.stopPropagation()">
 
     <div class="modal-header">
-      <h2 class="text-xl font-bold text-[#0d1117]">Medical Dossier</h2>
-      <button (click)="closeModal()" class="text-[#64748b] hover:text-[#0d1117] transition">
+      <h2 id="doctor-details-title" class="text-xl font-bold text-[var(--workspace-ink)]">Doctor details</h2>
+      <button (click)="closeModal()" class="text-[var(--color-text-muted)] hover:text-[var(--workspace-ink)] transition">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
       </button>
     </div>
 
     <div class="modal-body">
 
-      <div class="flex items-center gap-6 mb-8 pb-8 border-bottom border-[#e2e8f0]">
-        <img [src]="selectedDoctor.profilePic || '/doctor profile.png'" alt="Doctor" class="w-24 h-24 rounded-2xl border-2 border-[#e2e8f0] object-cover">
+      <div class="flex items-center gap-6 mb-8 pb-8 border-bottom border-[var(--workspace-line)]">
+        @if (selectedDoctor.profilePic && !failedPhotos.has(selectedDoctor.id)) {
+          <img [src]="selectedDoctor.profilePic" alt="" class="w-24 h-24 rounded-2xl border-2 border-[var(--workspace-line)] object-cover" (error)="failedPhotos.add(selectedDoctor.id)">
+        } @else { <span class="doctor-initials large" aria-hidden="true">{{ initials(selectedDoctor) }}</span> }
         <div>
-          <h3 class="text-2xl font-bold text-[#0d1117]">Dr. {{ selectedDoctor.name }} {{ selectedDoctor.lastName }}</h3>
-          <p class="text-[#2caea9] font-semibold text-lg">{{ selectedDoctor.speciality }}</p>
+          <h3 class="text-2xl font-bold text-[var(--workspace-ink)]">Dr. {{ selectedDoctor.name }} {{ selectedDoctor.lastName }}</h3>
+          <p class="text-[var(--workspace-accent)] font-semibold text-lg">{{ selectedDoctor.speciality }}</p>
           <div class="mt-2 inline-flex items-center px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wider"
                [ngClass]="selectedDoctor.status === 'ACTIVE' ? 'bg-green-500/10 text-green-500' : 'bg-yellow-500/10 text-yellow-500'">
             {{ getStatusLabel(selectedDoctor.status) }}
@@ -132,50 +67,51 @@
       <div class="grid grid-cols-2 gap-8 mb-8">
         <div>
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Email Address</label>
-          <p class="text-[#0d1117] font-medium">{{ selectedDoctor.email }}</p>
+          <p class="text-[var(--workspace-ink)] font-medium">{{ selectedDoctor.email }}</p>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Location</label>
-          <p class="text-[#0d1117] font-medium">{{ selectedDoctor.city || 'N/A' }}</p>
+          <p class="text-[var(--workspace-ink)] font-medium">{{ selectedDoctor.city || 'N/A' }}</p>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Medical License ID</label>
-          <p class="text-[#0d1117] font-mono bg-[#f8fafc] px-2 py-1 rounded border border-[#e2e8f0] inline-block">
+          <p class="text-[var(--workspace-ink)] font-mono bg-[var(--workspace-paper)] px-2 py-1 rounded border border-[var(--workspace-line)] inline-block">
             {{ selectedDoctor.medicalLicence || 'PENDING' }}
           </p>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Service Fee</label>
-          <p class="text-[#0d1117] font-bold text-lg">{{ selectedDoctor.fees }} MAD</p>
+          <p class="text-[var(--workspace-ink)] font-bold text-lg">{{ selectedDoctor.fees }} MAD</p>
         </div>
       </div>
 
       <!-- Document Link -->
-      <div *ngIf="selectedDoctor.medicalDocument" class="bg-[#f8fafc] rounded-xl p-4 border border-[#e2e8f0] flex items-center justify-between">
+      <div *ngIf="selectedDoctor.medicalDocument" class="bg-[var(--workspace-paper)] rounded-xl p-4 border border-[var(--workspace-line)] flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <div class="p-2 bg-[#2caea9]/10 rounded-lg text-[#2caea9]">
+          <div class="p-2 bg-[var(--workspace-accent)]/10 rounded-lg text-[var(--workspace-accent)]">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
           </div>
           <div>
-            <span class="block text-sm font-bold text-[#0d1117]">Verification Certificate</span>
+            <span class="block text-sm font-bold text-[var(--workspace-ink)]">Verification Certificate</span>
             <span class="text-xs text-slate-500">Official medical document provided by practitioner</span>
           </div>
         </div>
-        <a [href]="selectedDoctor.medicalDocument" target="_blank" class="px-4 py-2 bg-white border border-[#2caea9] text-[#2caea9] hover:bg-[#2caea9] hover:text-white rounded-lg text-sm font-bold transition">
+        <a [href]="selectedDoctor.medicalDocument" target="_blank" class="px-4 py-2 bg-white border border-[var(--workspace-accent)] text-[var(--workspace-accent)] hover:bg-[var(--workspace-accent)] hover:text-white rounded-lg text-sm font-bold transition">
           Download PDF
         </a>
       </div>
 
     </div>
 
+    <app-inline-feedback location="details" />
     <div class="modal-footer">
-      <button (click)="closeModal()" class="px-6 py-2 rounded-xl text-[#64748b] hover:text-[#0d1117] font-bold transition">
+      <button (click)="closeModal()" class="px-6 py-2 rounded-xl text-[var(--color-text-muted)] hover:text-[var(--workspace-ink)] font-bold transition">
         Close Dossier
       </button>
 
       <!-- Instant Actions in Modal -->
       <ng-container *ngIf="selectedDoctor.status === 'PENDING_VERIFICATION'">
-        <button (click)="approveDoctor(selectedDoctor.id)" class="px-6 py-2 bg-[#2caea9] text-white rounded-xl font-bold hover:bg-[#238f8a] transition shadow-lg shadow-[#2caea9]/20">
+        <button (click)="approveDoctor(selectedDoctor.id)" class="px-6 py-2 bg-[var(--workspace-accent)] text-white rounded-xl font-bold hover:bg-[var(--workspace-hover)] transition shadow-lg shadow-[var(--workspace-accent)]/20">
           Approve Professional
         </button>
       </ng-container>
@@ -183,4 +119,4 @@
 
   </div>
 
-</div>
+</dialog>
