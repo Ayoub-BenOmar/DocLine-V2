@@ -62,7 +62,7 @@ export interface MedicalReportDto {
   providedIn: 'root'
 })
 export class DoctorService {
-  private apiUrl = 'http://localhost:8080/api/doctor';
+  private apiUrl = '/api/doctor';
 
   constructor(private http: HttpClient) {}
 
@@ -76,6 +76,12 @@ export class DoctorService {
 
   updateProfile(profileDto: DoctorProfileDto): Observable<DoctorProfileDto> {
     return this.http.put<DoctorProfileDto>(`${this.apiUrl}/profile`, profileDto);
+  }
+
+  uploadPhoto(photo: File): Observable<DoctorProfileDto> {
+    const body = new FormData();
+    body.append('photo', photo);
+    return this.http.post<DoctorProfileDto>(`${this.apiUrl}/profile/photo`, body);
   }
 
   getProfile(): Observable<DoctorProfileDto> {

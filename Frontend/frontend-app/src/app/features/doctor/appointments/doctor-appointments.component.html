@@ -1,45 +1,42 @@
 <div class="appointments-manage-container p-6">
   <header class="page-header mb-8">
-    <h1 class="page-title text-2xl font-bold text-[#0d1117]">Appointment Desk</h1>
+    <h1 class="page-title text-2xl font-bold text-[var(--workspace-ink)]">Appointments</h1>
     <p class="text-slate-500 text-sm mt-1">Clinical queue and patient engagement registry</p>
   </header>
+  <app-inline-feedback />
  
   <!-- Filter Navigation (Admin Style) -->
-  <nav class="filter-tabs mb-8">
-    <button (click)="applyFilter('all')" [class.active]="currentFilter === 'all'" class="tab-btn">
-      All Engagements
-    </button>
-    <button (click)="applyFilter('confirmed')" [class.active]="currentFilter === 'confirmed'" class="tab-btn">
-      Confirmed
-    </button>
-    <button (click)="applyFilter('completed')" [class.active]="currentFilter === 'completed'" class="tab-btn">
-      Completed
-    </button>
-    <button (click)="applyFilter('cancelled')" [class.active]="currentFilter === 'cancelled'" class="tab-btn">
-      Cancelled
-    </button>
+  <nav class="filter-tabs mb-8" aria-label="Appointment filters">
+    @for (status of filters; track status) {
+      <a routerLink="/doctor/appointments" [queryParams]="{status: status === 'all' ? null : status}"
+         [attr.aria-current]="currentFilter === status ? 'page' : null" [class.active]="currentFilter === status"
+         class="tab-btn inline-flex min-h-11 items-center">{{ status | titlecase }}</a>
+    }
   </nav>
  
-  <div class="bg-white rounded-2xl border border-[#e2e8f0] overflow-hidden shadow-sm">
+  <div class="bg-white rounded-2xl border border-[var(--workspace-line)] overflow-hidden shadow-sm">
     <!-- Loading State -->
     <div *ngIf="loading" class="flex flex-col items-center justify-center py-24">
-      <div class="w-12 h-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
+      <div class="w-12 h-12 border-4 border-[var(--workspace-accent)] border-t-transparent rounded-full animate-spin"></div>
       <span class="text-slate-500 font-medium italic mt-4">Retrieving clinical queue...</span>
     </div>
  
     <!-- Empty State -->
-    <div *ngIf="!loading && filteredAppointments.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
-      <div class="w-20 h-20 bg-[#f8fafc] rounded-full flex items-center justify-center mb-6 border border-[#e2e8f0]">
+    @if (loadFailed) {
+      <div class="p-6" role="status">Appointments could not be loaded. <button class="tab-btn" (click)="loadAppointments()">Try again</button></div>
+    }
+    <div *ngIf="!loading && !loadFailed && filteredAppointments.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
+      <div class="w-20 h-20 bg-[var(--workspace-paper)] rounded-full flex items-center justify-center mb-6 border border-[var(--workspace-line)]">
         <svg class="h-10 w-10 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
         </svg>
       </div>
-      <h3 class="text-xl font-bold text-[#0d1117] mb-2">No Engagements Found</h3>
+      <h3 class="text-xl font-bold text-[var(--workspace-ink)] mb-2">No Engagements Found</h3>
       <p class="text-slate-500 max-w-xs mx-auto text-sm">The current registry filter returned no matching patient records.</p>
     </div>
  
     <!-- Appointments Table (Admin Style) -->
-    <div *ngIf="!loading && filteredAppointments.length > 0" class="overflow-x-auto">
+    <div *ngIf="!loading && !loadFailed && filteredAppointments.length > 0" class="overflow-x-auto">
       <table class="mini-table w-full">
         <thead>
           <tr>
@@ -49,22 +46,22 @@
             <th class="py-4 px-6 text-right">Intervention</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-[#e2e8f0]">
-          <tr *ngFor="let apt of filteredAppointments" class="group hover:bg-[#f8fafc] transition-all">
+        <tbody class="divide-y divide-[var(--workspace-line)]">
+          <tr *ngFor="let apt of filteredAppointments" class="group hover:bg-[var(--workspace-paper)] transition-all">
             <td class="py-5 px-6">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-[#2caea9]/10 flex items-center justify-center font-bold text-[#2caea9] border border-[#2caea9]/20">
+                <div class="w-10 h-10 rounded-xl bg-[var(--workspace-accent)]/10 flex items-center justify-center font-bold text-[var(--workspace-accent)] border border-[var(--workspace-accent)]/20">
                   {{ apt.patientName.charAt(0) }}
                 </div>
                 <div>
-                  <div class="font-bold text-[#0d1117] text-sm">{{ apt.patientName }}</div>
+                  <div class="font-bold text-[var(--workspace-ink)] text-sm">{{ apt.patientName }}</div>
                   <div class="text-[10px] text-slate-500 font-bold uppercase mt-0.5">UID: {{ apt.patientId }}</div>
                 </div>
               </div>
             </td>
             <td class="py-5 px-6">
-              <div class="font-bold text-[#0d1117] text-sm">{{ apt.dateTime | date:'MMM dd, yyyy' }}</div>
-              <div class="text-xs text-[#2caea9] font-bold mt-0.5">{{ apt.dateTime | date:'shortTime' }}</div>
+              <div class="font-bold text-[var(--workspace-ink)] text-sm">{{ apt.dateTime | date:'MMM dd, yyyy' }}</div>
+              <div class="text-xs text-[var(--workspace-accent)] font-bold mt-0.5">{{ apt.dateTime | date:'shortTime' }}</div>
             </td>
             <td class="py-5 px-6">
               <span class="px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider" [ngClass]="{
@@ -80,13 +77,13 @@
               <div class="flex justify-end gap-2">
                 <button *ngIf="apt.status === 'CONFIRMED' || apt.status === 'PENDING'"
                         (click)="openCompleteModal(apt)"
-                        class="px-4 py-2 bg-[#2caea9] text-white rounded-xl text-xs font-bold hover:bg-[#238f8a] transition shadow-lg shadow-[#2caea9]/15">
+                        class="px-4 py-2 bg-[var(--workspace-accent)] text-white rounded-xl text-xs font-bold hover:bg-[var(--workspace-hover)] transition shadow-lg shadow-[var(--workspace-accent)]/15">
                   Complete Case
                 </button>
                 <button *ngIf="apt.status === 'COMPLETED'"
                         (click)="generatePDF(apt)"
-                        class="px-4 py-2 bg-white border border-[#e2e8f0] text-[#0d1117] hover:bg-[#f8fafc] rounded-xl text-xs font-bold transition flex items-center gap-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[#2caea9]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        class="px-4 py-2 bg-white border border-[var(--workspace-line)] text-[var(--workspace-ink)] hover:bg-[var(--workspace-paper)] rounded-xl text-xs font-bold transition flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-[var(--workspace-accent)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
                   Archive Report
@@ -104,8 +101,8 @@
 <div *ngIf="showReportModal" class="modal-overlay">
   <div class="modal-card">
     <div class="modal-header">
-      <h2 class="text-xl font-bold text-[#0d1117]">Clinical Dossier Update</h2>
-      <button (click)="closeCompleteModal()" class="text-[#64748b] hover:text-[#0d1117] transition">
+      <h2 class="text-xl font-bold text-[var(--workspace-ink)]">Complete appointment</h2>
+      <button (click)="closeCompleteModal()" class="text-[var(--color-text-muted)] hover:text-[var(--workspace-ink)] transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -113,15 +110,15 @@
     </div>
  
     <div class="modal-body space-y-8 overflow-y-auto max-h-[70vh]">
-      <div class="bg-[#2caea9]/5 p-5 rounded-2xl border border-[#2caea9]/20 flex gap-4 items-center">
-        <div class="w-12 h-12 bg-[#2caea9]/10 rounded-full flex items-center justify-center text-xl">👤</div>
+      <div class="bg-[var(--workspace-accent)]/5 p-5 rounded-2xl border border-[var(--workspace-accent)]/20 flex gap-4 items-center">
+        <div class="w-12 h-12 bg-[var(--workspace-accent)]/10 rounded-full flex items-center justify-center text-xl">👤</div>
         <div>
-          <h4 class="text-xs font-black text-[#2caea9] uppercase tracking-widest mb-1">Subject Intelligence</h4>
-          <p class="text-sm text-[#4b5563]">Patient <span class="text-[#0d1117] font-bold">{{ selectedAppointment?.patientName }}</span> | Ref #{{ selectedAppointment?.id }}</p>
+          <h4 class="text-xs font-black text-[var(--workspace-accent)] uppercase tracking-widest mb-1">Subject Intelligence</h4>
+          <p class="text-sm text-[#4b5563]">Patient <span class="text-[var(--workspace-ink)] font-bold">{{ selectedAppointment?.patientName }}</span> | Ref #{{ selectedAppointment?.id }}</p>
         </div>
       </div>
  
-      <form class="admin-form grid grid-cols-1 md:grid-cols-2 gap-6">
+      <form novalidate class="admin-form grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="form-group">
           <label class="form-label">Blood Type</label>
           <select [(ngModel)]="medicalReport.bloodType" name="bloodType" class="admin-input">
@@ -143,8 +140,8 @@
         </div>
  
         <div class="form-group col-span-2">
-          <label class="form-label">Clinical Assessment <span class="text-[#2caea9]">*</span></label>
-          <textarea [(ngModel)]="medicalReport.doctorNote" name="doctorNote" rows="5" class="admin-input" placeholder="Detailed medical assessment and intervention notes..." required></textarea>
+          <label class="form-label">Clinical Assessment <span class="text-[var(--workspace-accent)]">*</span></label>
+          <textarea [(ngModel)]="medicalReport.doctorNote" name="doctorNote" rows="5" class="resize-none admin-input" placeholder="Detailed medical assessment and intervention notes..." required></textarea>
         </div>
  
         <div class="form-group">
@@ -159,9 +156,10 @@
       </form>
     </div>
  
-    <div class="modal-footer">
+    <app-inline-feedback location="report" />
+<div class="modal-footer">
       <button (click)="closeCompleteModal()" class="btn-cancel-admin">Discard</button>
-      <button (click)="submitReport()" class="btn-primary-admin">Commit Dossier</button>
+      <button (click)="submitReport()" class="btn-primary-admin">Save medical report</button>
     </div>
   </div>
 </div>

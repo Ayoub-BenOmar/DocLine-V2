@@ -1,241 +1,114 @@
-<div class="dashboard-container">
+<header class="day-heading">
+  <div><h1>Today</h1><p>{{ today() | date:'EEEE, d MMMM y' }}</p></div>
+  <button class="primary" type="button" (click)="openAvailability()">Manage availability</button>
+</header>
+<app-inline-feedback />
 
-  <header class="dashboard-header">
-    <div class="flex items-center gap-4 mb-2">
-      <h1 class="dashboard-title">{{ getGreeting() }}, Dr. {{ profile?.lastName }}</h1>
-      <span class="px-3 py-1 bg-[#2caea9]/10 text-[#2caea9] text-xs font-bold rounded-full border border-[#2caea9]/20">Active Session</span>
-    </div>
-    <p class="dashboard-subtitle">Platform intelligence and clinical workflow center</p>
-  </header>
+<ng-template #reviewLink>
+  <a class="text-link" routerLink="/doctor/appointments" [queryParams]="{status: 'pending'}">
+    Review requests <span aria-hidden="true">→</span>
+  </a>
+</ng-template>
 
-  <!-- Statistics Overview Grid -->
-  <div *ngIf="!loading && profile" class="stats-overview-grid">
-    <div class="stat-item-card">
-      <span class="stat-item-label">Total Appointments</span>
-      <span class="stat-item-value accent">{{ totalAppointments }}</span>
-    </div>
-    <div class="stat-item-card">
-      <span class="stat-item-label">Pending Review</span>
-      <span class="stat-item-value">{{ pendingCount }}</span>
-    </div>
-    <div class="stat-item-card">
-      <span class="stat-item-label">Completed Visits</span>
-      <span class="stat-item-value">{{ completedCount }}</span>
-    </div>
-    <div class="stat-item-card">
-      <span class="stat-item-label">Consultation Fee</span>
-      <span class="stat-item-value accent">{{ profile.fees }}</span>
-      <span class="text-[10px] text-slate-500 font-bold uppercase mt-[-4px]">MAD Per Visit</span>
-    </div>
-    <div class="stat-item-card">
-      <span class="stat-item-label">Patient Base</span>
-      <span class="stat-item-value">{{ appointments.length > 0 ? (appointments.length * 0.8 | number:'1.0-0') : 0 }}</span>
-      <span class="text-[10px] text-slate-500 font-bold uppercase mt-[-4px]">Est. Unique Patients</span>
-    </div>
-  </div>
-
-  <!-- Loading State -->
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-24 bg-white border border-[#e2e8f0] rounded-2xl mb-10 shadow-sm">
-    <div class="w-10 h-10 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin mb-4"></div>
-    <span class="text-[#64748b] font-medium italic">Synchronizing clinical records...</span>
-  </div>
-
-  <!-- Main Content Viewport -->
-  <div *ngIf="!loading && profile" class="dashboard-main-content">
-    
-    <!-- LEFT: Practice Management -->
-    <div class="management-column">
-      
-      <!-- Mark Unavailability -->
-      <div class="admin-card">
-        <div class="card-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          <span>Schedule Absences</span>
+<div class="day-layout">
+  <section class="panel agenda" aria-labelledby="schedule-title">
+    <header class="panel-heading">
+      <h2 id="schedule-title">Today’s schedule</h2>
+      <a class="text-link" routerLink="/doctor/appointments">All appointments <span aria-hidden="true">↗</span></a>
+    </header>
+    @if (scheduleState() === 'loading') {
+      <p class="notice" role="status">Loading appointments…</p>
+    } @else if (scheduleState() === 'error') {
+      <div class="notice" role="status">Your schedule could not be loaded. <button class="text-link" (click)="loadAppointments()">Try again</button></div>
+    } @else {
+      @if (nextVisit(); as next) {
+        <div class="next-visit">
+          <div class="next-label"><i aria-hidden="true"></i> Next up</div>
+          <div class="featured-row"><time [attr.datetime]="next.dateTime">{{ next.dateTime | date:'HH:mm' }}</time><h3>{{ next.patientName }}</h3></div>
+          @if (next.reason) { <p>{{ next.reason }}</p> }
         </div>
-        
-        <form (ngSubmit)="addUnavailability()" class="admin-form">
-          <div class="grid grid-cols-2 gap-3">
-            <div class="form-group">
-              <label class="form-label">Start Date</label>
-              <input type="date" [(ngModel)]="newUnavailability.startDate" name="startDate" class="admin-input" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label">End Date</label>
-              <input type="date" [(ngModel)]="newUnavailability.endDate" name="endDate" class="admin-input" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Context / Reason</label>
-            <input type="text" [(ngModel)]="newUnavailability.reason" name="reason" placeholder="e.g. Clinical Conference" class="admin-input" required>
-          </div>
-          <button type="submit" class="btn-primary-admin">
-            Register Absence
-          </button>
-        </form>
-      </div>
-
-      <!-- Current List -->
-      <div class="admin-card">
-        <div class="card-title">
-          <span class="text-sm uppercase tracking-widest text-slate-500">Upcoming Breaks</span>
+      }
+      @if (pendingCount()) {
+        <div class="mobile-pending"><strong>{{ pendingCount() }} pending</strong><ng-container *ngTemplateOutlet="reviewLink" /></div>
+      }
+      @if (visits().length) {
+        <ol class="visit-list" aria-label="Today's visits by time">
+          @for (visit of visits(); track visit.id) {
+            <li [class.upcoming]="visit.id === nextVisit()?.id">
+              <time [attr.datetime]="visit.dateTime">{{ visit.dateTime | date:'HH:mm' }}</time>
+              <div class="patient"><strong>{{ visit.patientName }}</strong>
+                <span class="status" [attr.data-status]="visit.status">{{ visit.status | titlecase }}</span>
+              </div>
+              @if (canComplete(visit)) {
+                <button class="secondary row-action" (click)="openReport(visit)" [attr.aria-label]="'Complete visit for ' + visit.patientName">Complete visit</button>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <div class="quiet-day">
+          <div class="date-tile" aria-hidden="true"><span>{{ today() | date:'MMM' }}</span><b>{{ today() | date:'dd' }}</b></div>
+          <h3>No appointments today</h3>
+          <a class="text-link" routerLink="/doctor/appointments" [queryParams]="{status: 'upcoming'}">View upcoming appointments <span aria-hidden="true">→</span></a>
         </div>
-        <div *ngIf="unavailabilities.length > 0" class="space-y-3">
-          <div *ngFor="let un of unavailabilities" class="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl p-4 relative group">
-            <div class="text-sm font-bold text-[#0d1117] mb-1">{{ un.reason }}</div>
-            <div class="text-xs text-slate-500">{{ un.startDate | date:'MMM dd' }} &mdash; {{ un.endDate | date:'MMM dd, yyyy' }}</div>
-          </div>
-        </div>
-        <div *ngIf="unavailabilities.length === 0" class="flex flex-col items-center justify-center py-6 border border-dashed border-[#e2e8f0] rounded-xl text-[#64748b]">
-          <span class="text-lg">🏖️</span>
-          <span class="text-xs font-semibold mt-2">No absences scheduled</span>
-        </div>
-      </div>
+      }
+    }
+  </section>
 
-    </div>
-
-    <!-- RIGHT: Clinical Queue (Appointments) -->
-    <div class="appointments-section">
-      <div class="admin-card">
-        <div class="section-header flex justify-between items-center mb-6">
-          <div class="card-title mb-0">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
-            <span>Patient Registry & Appointments</span>
-          </div>
-          <a href="/doctor/appointments" class="text-xs font-bold text-[#2caea9] hover:underline uppercase tracking-wider">Expand Queue &raquo;</a>
-        </div>
-
-        <div *ngIf="appointments.length > 0" class="overflow-x-auto">
-          <table class="w-full mini-table">
-            <thead>
-              <tr class="text-left">
-                <th class="pb-4 text-slate-500 text-[11px] uppercase tracking-widest px-4">Patient</th>
-                <th class="pb-4 text-slate-500 text-[11px] uppercase tracking-widest px-4">Schedule</th>
-                <th class="pb-4 text-slate-500 text-[11px] uppercase tracking-widest px-4">Status</th>
-                <th class="pb-4 text-slate-500 text-[11px] uppercase tracking-widest px-4 text-right">Interaction</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[#e2e8f0]">
-              <tr *ngFor="let apt of appointments.slice(0, 10)" class="group hover:bg-[#f8fafc] transition-colors">
-                <td class="py-4 px-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-lg bg-[#2caea9]/10 text-[#2caea9] border border-[#2caea9]/20 flex items-center justify-center text-xs font-bold">
-                      {{ apt.patientName.charAt(0) }}
-                    </div>
-                    <span class="text-sm font-semibold text-[#0d1117]">{{ apt.patientName }}</span>
-                  </div>
-                </td>
-                <td class="py-4 px-4">
-                  <div class="text-sm text-[#0d1117]">{{ apt.dateTime | date:'MMM dd' }}</div>
-                  <div class="text-[11px] text-[#2caea9] font-medium">{{ apt.dateTime | date:'HH:mm' }}</div>
-                </td>
-                <td class="py-4 px-4">
-                  <span class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider" [ngClass]="{
-                    'bg-amber-500/10 text-amber-500': apt.status === 'PENDING',
-                    'bg-blue-500/10 text-blue-500': apt.status === 'CONFIRMED',
-                    'bg-emerald-500/10 text-emerald-500': apt.status === 'COMPLETED',
-                    'bg-rose-500/10 text-rose-500': apt.status === 'CANCELLED'
-                  }">
-                    {{ apt.status }}
-                  </span>
-                </td>
-                <td class="py-4 px-4 text-right">
-                  <button *ngIf="apt.status === 'CONFIRMED' || apt.status === 'PENDING'"
-                          (click)="openCompleteModal(apt)"
-                          class="px-3 py-1.5 bg-[#2caea9]/10 text-[#2caea9] rounded-lg text-xs font-bold hover:bg-[#2caea9] hover:text-white transition">
-                    Complete Case
-                  </button>
-                  <span *ngIf="apt.status === 'COMPLETED'" class="text-[11px] text-slate-600 font-bold uppercase italic">Archived</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div *ngIf="appointments.length === 0" class="flex flex-col items-center justify-center py-16 text-slate-500">
-          <span class="text-3xl mb-4">📅</span>
-          <p class="font-medium">No active appointments in the clinical queue.</p>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- Bottom Actions -->
-  <div *ngIf="profile" class="admin-card border-[#2caea9]/20">
-    <div class="card-title mb-8">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-      <span>Clinical Subsystems</span>
-    </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <a href="/doctor/profile" class="group flex flex-col items-center p-6 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl hover:border-[#2caea9] transition-all">
-        <span class="text-3xl mb-3 group-hover:transform group-hover:scale-110 transition-transform">👤</span>
-        <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Medical Profile</span>
-      </a>
-      <a href="/doctor/appointments" class="group flex flex-col items-center p-6 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl hover:border-[#2caea9] transition-all">
-        <span class="text-3xl mb-3 group-hover:transform group-hover:scale-110 transition-transform">📅</span>
-        <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Appointment Desk</span>
-      </a>
-      <a href="#" class="group flex flex-col items-center p-6 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl hover:border-[#2caea9] transition-all opacity-50 cursor-not-allowed">
-        <span class="text-3xl mb-3">📑</span>
-        <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Case Reports</span>
-      </a>
-      <a href="#" class="group flex flex-col items-center p-6 bg-[#f8fafc] border border-[#e2e8f0] rounded-2xl hover:border-[#2caea9] transition-all opacity-50 cursor-not-allowed">
-        <span class="text-3xl mb-3">⚙️</span>
-        <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Config</span>
-      </a>
-    </div>
-  </div>
-
+  <aside class="day-aside">
+    <section class="panel requests">
+      <h2>Pending requests</h2>
+      @if (scheduleState() === 'ready') {
+        <strong class="request-count">{{ pendingCount() }}</strong>
+        @if (pendingCount()) { <ng-container *ngTemplateOutlet="reviewLink" /> }
+        @else { <p>All caught up.</p> }
+      } @else {
+        <p role="status">{{ scheduleState() === 'loading' ? 'Loading requests…' : 'Request count unavailable.' }}</p>
+      }
+    </section>
+    <section class="panel absences">
+      <h2>Upcoming time off</h2>
+      @if (absenceState() === 'loading') {
+        <p role="status">Loading time off…</p>
+      } @else if (absenceState() === 'error') {
+        <p role="status">Time off could not be loaded.</p><button class="text-link" (click)="loadAbsences()">Try again</button>
+      } @else {
+        <ul>
+          @for (absence of upcomingAbsences(); track absence.id) {
+            <li><strong>{{ absence.startDate | date:'d MMM y' }}@if (absence.startDate !== absence.endDate) { – {{ absence.endDate | date:'d MMM y' }} }</strong><p>{{ absence.reason }}</p></li>
+          } @empty { <li><p>No time off scheduled.</p></li> }
+        </ul>
+      }
+    </section>
+  </aside>
 </div>
 
-<!-- Complete & Report Modal -->
-<div *ngIf="showReportModal && selectedAppointment" class="modal-overlay" (click)="showReportModal = false">
-  <div class="modal-card" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h2 class="text-xl font-bold text-[#0d1117]">Complete Appointment & Add Report</h2>
-      <button (click)="showReportModal = false" class="text-[#64748b] hover:text-[#0d1117] transition">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-      </button>
+<dialog #availability aria-labelledby="availability-title" (cancel)="savingAbsence() && $event.preventDefault()">
+  <h2 id="availability-title">Schedule time off</h2>
+  <form ngNativeValidate (ngSubmit)="saveAbsence()">
+    <div class="field-pair">
+      <label>Start date<input type="date" name="startDate" [min]="today()" [(ngModel)]="newAbsence.startDate" required></label>
+      <label>End date<input type="date" name="endDate" [min]="newAbsence.startDate || today()" [(ngModel)]="newAbsence.endDate" required></label>
     </div>
+    <label>Reason<input name="reason" [(ngModel)]="newAbsence.reason" required></label>
+    <app-inline-feedback location="availability" />
+    <div class="dialog-actions"><button class="secondary" type="button" [disabled]="savingAbsence()" (click)="availability.close()">Cancel</button><button class="primary" [disabled]="savingAbsence()">{{ savingAbsence() ? 'Saving…' : 'Save time off' }}</button></div>
+  </form>
+</dialog>
 
-    <div class="modal-body">
-      <div class="bg-[#f8fafc] rounded-lg p-4 mb-6 border border-[#e2e8f0]">
-        <p class="text-sm text-[#4b5563]"><span class="font-medium">Patient:</span> {{ selectedAppointment.patientName }}</p>
-        <p class="text-sm text-[#4b5563]"><span class="font-medium">Date:</span> {{ selectedAppointment.dateTime | date:'medium' }}</p>
-      </div>
-
-      <form (ngSubmit)="submitReport()" class="admin-form">
-        <div class="form-group">
-          <label class="form-label">Blood Type</label>
-          <input type="text" [(ngModel)]="medicalReport.bloodType" name="bloodType" placeholder="e.g. O+" class="admin-input">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Past Illnesses</label>
-          <textarea [(ngModel)]="medicalReport.pastIllnesses" name="pastIllnesses" placeholder="List any past illnesses" rows="3" class="admin-input"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Surgeries</label>
-          <textarea [(ngModel)]="medicalReport.surgeries" name="surgeries" placeholder="List any past surgeries" rows="3" class="admin-input"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Allergies</label>
-          <textarea [(ngModel)]="medicalReport.allergies" name="allergies" placeholder="List any allergies" rows="2" class="admin-input"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Chronic Conditions</label>
-          <textarea [(ngModel)]="medicalReport.chronic" name="chronic" placeholder="List any chronic conditions" rows="2" class="admin-input"></textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Doctor Notes</label>
-          <textarea [(ngModel)]="medicalReport.doctorNote" name="doctorNote" placeholder="Your clinical notes" rows="4" class="admin-input" required></textarea>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" (click)="showReportModal = false" class="btn-cancel-admin">Cancel</button>
-          <button type="submit" class="btn-primary-admin">Submit Report</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
+<dialog #report aria-labelledby="report-title" (cancel)="savingReport() && $event.preventDefault()">
+  <h2 id="report-title">Complete visit</h2>
+  @if (selectedVisit; as visit) { <p class="report-patient">{{ visit.patientName }} · {{ visit.dateTime | date:'d MMM, HH:mm' }}</p> }
+  <form ngNativeValidate (ngSubmit)="saveReport()">
+    <label>Visit notes<textarea name="doctorNote" [(ngModel)]="medicalReport.doctorNote" required></textarea></label>
+    <details><summary>Patient history</summary><div class="history-fields">
+      <label>Blood type<input name="bloodType" [(ngModel)]="medicalReport.bloodType"></label>
+      <label>Past illnesses<textarea name="pastIllnesses" [(ngModel)]="medicalReport.pastIllnesses"></textarea></label>
+      <label>Surgeries<textarea name="surgeries" [(ngModel)]="medicalReport.surgeries"></textarea></label>
+      <label>Allergies<textarea name="allergies" [(ngModel)]="medicalReport.allergies"></textarea></label>
+      <label>Chronic conditions<textarea name="chronic" [(ngModel)]="medicalReport.chronic"></textarea></label>
+    </div></details>
+    <app-inline-feedback location="report" />
+    <div class="dialog-actions"><button class="secondary" type="button" [disabled]="savingReport()" (click)="report.close()">Cancel</button><button class="primary" [disabled]="savingReport()">{{ savingReport() ? 'Saving…' : 'Save medical report' }}</button></div>
+  </form>
+</dialog>

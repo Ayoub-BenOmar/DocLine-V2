@@ -1,185 +1,138 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { DoctorService, DoctorProfileDto, AppointmentResponseDto, UnavailabilityDto, MedicalReportDto } from '../services/doctor.service';
-import { NotificationService } from '../../../core/services/notification.service';
+import { RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
+import { InlineFeedbackService } from '../../../core/services/inline-feedback.service';
+import { InlineFeedbackComponent } from '../../../shared/components/inline-feedback/inline-feedback.component';
+import { AppointmentResponseDto, DoctorService, MedicalReportDto, Unavailability, UnavailabilityDto } from '../services/doctor.service';
+
+import { practiceTime } from '../practice-time';
+
+const emptyReport = (): MedicalReportDto => ({
+  bloodType: '', pastIllnesses: '', surgeries: '', allergies: '', chronic: '', doctorNote: ''
+});
 
 @Component({
   selector: 'app-doctor-dashboard',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink, InlineFeedbackComponent],
+  providers: [InlineFeedbackService],
   templateUrl: './doctor-dashboard.component.html',
   styleUrl: './doctor-dashboard.component.css'
 })
-export class DoctorDashboardComponent implements OnInit {
-  profile: DoctorProfileDto | null = null;
-  appointments: AppointmentResponseDto[] = [];
-  unavailabilities: any[] = [];
+export class DoctorDashboardComponent {
+  private readonly service = inject(DoctorService);
+  private readonly feedback = inject(InlineFeedbackService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly clock = signal(practiceTime());
+  readonly today = computed(() => this.clock().slice(0, 10));
+  private readonly appointments = signal<AppointmentResponseDto[]>([]);
+  private readonly absences = signal<Unavailability[]>([]);
+  readonly scheduleState = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly absenceState = signal<'loading' | 'ready' | 'error'>('loading');
 
-  newUnavailability: UnavailabilityDto = {
-    startDate: '',
-    endDate: '',
-    reason: ''
-  };
+  readonly visits = computed(() => this.appointments()
+    .filter(a => a.dateTime?.startsWith(this.today()))
+    .sort((a, b) => a.dateTime.localeCompare(b.dateTime)));
+  readonly nextVisit = computed(() => this.visits().find(a =>
+    a.status === 'CONFIRMED' && a.dateTime.slice(0, 19) >= this.clock()));
+  readonly pendingCount = computed(() => this.appointments().filter(a => a.status === 'PENDING').length);
+  readonly upcomingAbsences = computed(() => this.absences().filter(a => a.endDate >= this.today())
+    .sort((a, b) => a.startDate.localeCompare(b.startDate)));
 
-  selectedAppointment: AppointmentResponseDto | null = null;
-  medicalReport: MedicalReportDto = {
-    bloodType: '',
-    pastIllnesses: '',
-    surgeries: '',
-    allergies: '',
-    chronic: '',
-    doctorNote: ''
-  };
+  readonly availabilityDialog = viewChild.required<ElementRef<HTMLDialogElement>>('availability');
+  readonly reportDialog = viewChild.required<ElementRef<HTMLDialogElement>>('report');
+  readonly savingAbsence = signal(false);
+  readonly savingReport = signal(false);
+  newAbsence: UnavailabilityDto = { startDate: '', endDate: '', reason: '' };
+  selectedVisit: AppointmentResponseDto | null = null;
+  medicalReport = emptyReport();
 
-  showReportModal = false;
-  loading = true;
-
-  totalAppointments = 0;
-  pendingCount = 0;
-  completedCount = 0;
-
-  constructor(
-    private doctorService: DoctorService,
-    private cdr: ChangeDetectorRef,
-    private notificationService: NotificationService
-  ) {}
-
-  ngOnInit(): void {
-    this.loadDashboardData();
-  }
-
-  loadDashboardData(): void {
-    this.loading = true;
-    this.doctorService.getProfile().subscribe({
-      next: (profile) => {
-        this.profile = profile;
-        this.loadAppointments();
-        this.loadUnavailabilities();
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading profile', err);
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
-    });
+  constructor() {
+    this.loadAppointments();
+    this.loadAbsences();
+    afterNextRender(() => interval(15000).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.clock.set(practiceTime())));
   }
 
   loadAppointments(): void {
-    this.doctorService.getMyAppointments().subscribe({
-      next: (appointments) => {
-        this.appointments = appointments;
-        this.calculateStats();
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading appointments', err);
-        this.cdr.detectChanges();
-      }
+    this.scheduleState.set('loading');
+    this.service.getMyAppointments().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => { this.appointments.set(data); this.scheduleState.set('ready'); },
+      error: () => this.scheduleState.set('error')
     });
   }
 
-  calculateStats(): void {
-    this.totalAppointments = this.appointments.length;
-    this.pendingCount = this.appointments.filter(a => a.status === 'PENDING').length;
-    this.completedCount = this.appointments.filter(a => a.status === 'COMPLETED').length;
-  }
-
-  getGreeting(): string {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning';
-    if (hour < 18) return 'Good Afternoon';
-    return 'Good Evening';
-  }
-
-  loadUnavailabilities(): void {
-    this.doctorService.getMyUnavailabilities().subscribe({
-      next: (unavailabilities) => {
-        this.unavailabilities = unavailabilities;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading unavailabilities', err);
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
+  loadAbsences(): void {
+    this.absenceState.set('loading');
+    this.service.getMyUnavailabilities().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => { this.absences.set(data); this.absenceState.set('ready'); },
+      error: () => this.absenceState.set('error')
     });
   }
 
-  addUnavailability(): void {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const startDate = new Date(this.newUnavailability.startDate);
-    const endDate = new Date(this.newUnavailability.endDate);
+  canComplete(visit: AppointmentResponseDto): boolean {
+    return (visit.status === 'CONFIRMED' || visit.status === 'PENDING') && visit.dateTime.slice(0, 19) <= this.clock();
+  }
 
-    if (startDate < today) {
-      this.notificationService.error('Invalid Date', 'Start date cannot be in the past');
+  openAvailability(): void {
+    this.feedback.clear('availability');
+    this.availabilityDialog().nativeElement.showModal();
+  }
+
+  saveAbsence(): void {
+    if (this.savingAbsence()) return;
+    const { startDate, endDate, reason } = this.newAbsence;
+    if (!reason.trim() || startDate < this.today() || endDate < startDate) {
+      this.feedback.error('Check the dates and enter a reason for the absence.', 'availability');
       return;
     }
-
-    if (endDate < startDate) {
-      this.notificationService.error('Invalid Date', 'End date cannot be before start date');
-      return;
-    }
-
-    this.doctorService.addUnavailability(this.newUnavailability).subscribe({
+    this.savingAbsence.set(true);
+    this.service.addUnavailability({ startDate, endDate, reason: reason.trim() }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
-        this.loadUnavailabilities();
-        this.newUnavailability = { startDate: '', endDate: '', reason: '' };
-        this.notificationService.success('Unavailability Added', 'Your unavailability period has been recorded');
+        this.savingAbsence.set(false);
+        this.availabilityDialog().nativeElement.close();
+        this.newAbsence = { startDate: '', endDate: '', reason: '' };
+        this.feedback.success('Time off saved.');
+        this.loadAbsences();
       },
-      error: (err) => {
-        console.error('Error adding unavailability', err);
-        const errorMsg = err.error?.message || err.error || 'Failed to add unavailability';
-        this.notificationService.error('Failed to Add', errorMsg);
+      error: err => {
+        this.savingAbsence.set(false);
+        this.feedback.error(err.error?.message || 'Could not save time off. Check the dates and try again.', 'availability');
       }
     });
   }
 
-  openCompleteModal(appointment: AppointmentResponseDto): void {
-    this.selectedAppointment = appointment;
-    this.showReportModal = true;
+  openReport(visit: AppointmentResponseDto): void {
+    this.selectedVisit = visit;
     this.medicalReport = {
-      bloodType: '',
-      pastIllnesses: '',
-      surgeries: '',
-      allergies: '',
-      chronic: '',
-      doctorNote: ''
+      bloodType: visit.patientBloodType ?? '', pastIllnesses: visit.patientPastIllnesses ?? '',
+      surgeries: visit.patientSurgeries ?? '', allergies: visit.patientAllergies ?? '',
+      chronic: visit.patientChronic ?? '', doctorNote: ''
     };
+    this.feedback.clear('report');
+    this.reportDialog().nativeElement.showModal();
   }
 
-  closeCompleteModal(): void {
-    this.showReportModal = false;
-    this.selectedAppointment = null;
-  }
-
-  submitReport(): void {
-    if (this.selectedAppointment) {
-      this.doctorService.completeAppointment(this.selectedAppointment.id, this.medicalReport).subscribe({
-        next: () => {
-          this.notificationService.success('Appointment Completed', 'Medical report has been saved successfully');
-          this.closeCompleteModal();
-          this.loadAppointments();
-        },
-        error: (err) => {
-          console.error('Error completing appointment', err);
-          this.notificationService.error('Failed', 'Failed to complete appointment');
-        }
-      });
+  saveReport(): void {
+    if (!this.selectedVisit || this.savingReport()) return;
+    if (!this.medicalReport.doctorNote.trim()) {
+      this.feedback.error('Enter visit notes before saving.', 'report');
+      return;
     }
-  }
-
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-      case 'CONFIRMED': return 'bg-blue-100 text-blue-800';
-      case 'COMPLETED': return 'bg-green-100 text-green-800';
-      case 'CANCELLED': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+    this.savingReport.set(true);
+    this.service.completeAppointment(this.selectedVisit.id, this.medicalReport).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.savingReport.set(false);
+        this.reportDialog().nativeElement.close();
+        this.feedback.success('Visit completed and medical report saved.');
+        this.loadAppointments();
+      },
+      error: () => {
+        this.savingReport.set(false);
+        this.feedback.error('Could not complete this visit. Your notes are still here.', 'report');
+      }
+    });
   }
 }
-

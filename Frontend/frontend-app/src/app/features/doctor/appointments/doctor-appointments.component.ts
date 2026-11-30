@@ -1,20 +1,32 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { InlineFeedbackComponent } from '../../../shared/components/inline-feedback/inline-feedback.component';
+import { InlineFeedbackService } from '../../../core/services/inline-feedback.service';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { practiceTime } from '../practice-time';
 import { DoctorService, AppointmentResponseDto, MedicalReportDto } from '../services/doctor.service';
 import jsPDF from 'jspdf';
 
 @Component({
   selector: 'app-doctor-appointments',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, InlineFeedbackComponent, RouterLink],
+    providers: [InlineFeedbackService],
   templateUrl: './doctor-appointments.component.html',
   styleUrl: './doctor-appointments.component.css'
 })
 export class DoctorAppointmentsComponent implements OnInit {
+  private readonly feedback = inject(InlineFeedbackService);
   appointments: AppointmentResponseDto[] = [];
   filteredAppointments: AppointmentResponseDto[] = [];
   loading = true;
+  loadFailed = false;
+  readonly filters = ['all', 'pending', 'upcoming', 'confirmed', 'completed', 'cancelled'];
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   currentFilter = 'all';
 
   selectedAppointment: AppointmentResponseDto | null = null;
@@ -32,11 +44,16 @@ export class DoctorAppointmentsComponent implements OnInit {
   constructor(private doctorService: DoctorService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const status = params.get('status') ?? 'all';
+      this.applyFilter(this.filters.includes(status) ? status : 'all');
+    });
     this.loadAppointments();
   }
 
   loadAppointments(): void {
     this.loading = true;
+    this.loadFailed = false;
     this.doctorService.getMyAppointments().subscribe({
       next: (data) => {
         this.appointments = data;
@@ -46,6 +63,7 @@ export class DoctorAppointmentsComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error loading appointments', err);
+        this.loadFailed = true;
         this.loading = false;
         this.cdr.detectChanges();
       }
@@ -56,6 +74,11 @@ export class DoctorAppointmentsComponent implements OnInit {
     this.currentFilter = filter;
     if (filter === 'all') {
       this.filteredAppointments = this.appointments;
+    } else if (filter === 'upcoming') {
+      const now = practiceTime();
+      this.filteredAppointments = this.appointments.filter(a =>
+        (a.status === 'PENDING' || a.status === 'CONFIRMED') && a.dateTime >= now
+      ).sort((a, b) => a.dateTime.localeCompare(b.dateTime));
     } else {
       this.filteredAppointments = this.appointments.filter(a => a.status === filter.toUpperCase());
     }
@@ -83,17 +106,18 @@ export class DoctorAppointmentsComponent implements OnInit {
   }
 
   submitReport(): void {
+    this.feedback.clear('report');
     if (this.selectedAppointment) {
       this.doctorService.completeAppointment(this.selectedAppointment.id, this.medicalReport).subscribe({
         next: (completedAppointment: AppointmentResponseDto) => {
-          alert('Appointment completed successfully');
+          this.feedback.success('The medical report is ready.');
           this.generatePDF(completedAppointment);
           this.closeCompleteModal();
           this.loadAppointments();
         },
         error: (err) => {
           console.error('Error completing appointment', err);
-          alert('Failed to complete appointment');
+          this.feedback.error('Review the report and try again.', 'report');
           this.cdr.detectChanges();
         }
       });

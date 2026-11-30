@@ -1,121 +1,47 @@
-<div class="profile-manage-container p-6 text">
-  <header class="page-header mb-10 flex justify-between items-end">
-    <div>
-      <h1 class="page-title text-2xl font-bold text-[#0d1117]">Medical Profile</h1>
-      <p class="text-slate-500 text-sm mt-1">Practitioner identity and clinical verification</p>
-    </div>
-    <button (click)="saveProfile()"
-      [disabled]="saving"
-      class="btn-primary-admin px-8 py-3">
-      <span *ngIf="saving" class="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full mr-2"></span>
-      {{ saving ? 'Synchronizing...' : 'Commit Changes' }}
-    </button>
-  </header>
- 
-  <div *ngIf="loading" class="flex flex-col items-center justify-center py-20">
-    <div class="h-12 w-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
-    <p class="mt-4 text-slate-400 font-medium">Loading credentials...</p>
-  </div>
- 
-  <div *ngIf="!loading" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
- 
-    <!-- LEFT: Personal Identity -->
-    <div class="management-column">
-      <div class="admin-card text-center">
-        <div class="relative group inline-block mb-6">
-          <div class="absolute inset-0 bg-[#2caea9] rounded-full blur opacity-10 group-hover:opacity-30 transition-opacity"></div>
-          <img [src]="profile.profilePic || '/doctor profile.png'"
-            alt="Avatar" class="h-40 w-40 rounded-full object-cover border-4 border-[#e2e8f0] relative z-10 shadow-2xl transition-transform group-hover:scale-105">
-          <div class="absolute bottom-2 right-2 bg-[#2caea9] text-white p-2.5 rounded-2xl cursor-pointer hover:bg-[#238f8a] shadow-xl z-20 border-4 border-white">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </div>
+<section class="profile-page">
+  <header class="profile-header"><div><h1>Medical profile</h1><p>Keep the details patients see when they choose a doctor.</p></div></header>
+  <app-inline-feedback location="profile" />
+  @if (loading) { <p class="state" role="status">Loading your profile…</p> }
+  @else if (loadFailed) { <div class="state" role="status">Your profile could not be loaded. <button type="button" (click)="loadProfile()">Try again</button></div> }
+  @else {
+    <form #profileForm="ngForm" (ngSubmit)="profileForm.valid && saveProfile()" class="profile-grid">
+      <aside class="profile-card photo-card">
+        <div class="avatar" aria-label="Current profile photo">
+          @if ((previewUrl || profile.profilePic) && !photoFailed) {
+            <img [src]="previewUrl || profile.profilePic" [alt]="'Portrait of Dr. ' + profile.name + ' ' + profile.lastName" (error)="photoFailed = true">
+          } @else { <span>{{ initials }}</span> }
         </div>
- 
-        <h2 class="text-2xl font-black text-[#0d1117]">Dr. {{ profile.name }} {{ profile.lastName }}</h2>
-        <p class="text-[#2caea9] font-bold text-xs uppercase tracking-widest mt-1 mb-8">{{ profile.email }}</p>
- 
-        <div class="text-left py-6 border-t border-[#e2e8f0] space-y-6">
-          <div class="form-group">
-            <label class="form-label">Avatar Source (URL)</label>
-            <input type="text" [(ngModel)]="profile.profilePic" class="admin-input text-xs" placeholder="https://...">
+        <h2>Dr. {{ profile.name }} {{ profile.lastName }}</h2>
+        @if (specialityName) { <p>{{ specialityName }}</p> }
+        <label class="upload-action" for="doctor-photo">Choose photo</label>
+        <input id="doctor-photo" class="sr-only" type="file" accept="image/jpeg,image/png" (change)="choosePhoto($event)">
+        <p class="photo-help">JPG or PNG, up to 3 MB. Your photo appears on your public profile after saving.</p>
+        @if (selectedPhoto) { <p class="chosen" role="status">Ready to upload: {{ selectedPhoto.name }}</p> }
+        <app-inline-feedback location="photo" />
+      </aside>
+      <div class="profile-sections">
+        <section class="profile-card">
+          <div class="section-heading"><h2>About you</h2><p>Your name and experience help patients recognize your practice.</p></div>
+          <div class="fields two">
+            <label>First name<input name="name" [(ngModel)]="profile.name" required maxlength="100"></label>
+            <label>Last name<input name="lastName" [(ngModel)]="profile.lastName" required maxlength="100"></label>
+            <label>Email<input [value]="profile.email" disabled></label>
+            <label>Phone<input name="phone" type="tel" [(ngModel)]="profile.phone" maxlength="20" placeholder="+212 …"></label>
+            <label>Specialty<input [value]="specialityName || 'No specialty listed'" disabled></label>
+            <label>Experience in years<input name="experience" type="number" min="0" [(ngModel)]="profile.experience"></label>
           </div>
- 
-          <div class="p-4 bg-[#2caea9]/5 rounded-xl border border-[#2caea9]/20 flex items-center gap-3">
-             <div class="w-8 h-8 bg-[#2caea9]/20 rounded-lg flex items-center justify-center text-sm">✅</div>
-             <div>
-               <span class="text-[10px] font-black text-[#2caea9] uppercase tracking-widest block">Level 4 Practitioner</span>
-               <span class="text-xs text-slate-400 font-bold italic">Medical Department Verified</span>
-             </div>
+          <label class="wide">Biography<textarea name="bio" [(ngModel)]="profile.bio" rows="4" placeholder="Describe your approach and areas of practice"></textarea></label>
+        </section>
+        <section class="profile-card">
+          <div class="section-heading"><h2>Practice details</h2><p>Give patients the location and consultation fee they need before booking.</p></div>
+          <div class="fields two">
+            <label>City<select name="cityId" [(ngModel)]="profile.cityId" required><option [ngValue]="0" disabled>Select city</option>@for (city of cities; track city.id) { <option [ngValue]="city.id">{{ city.cityName }}</option> }</select></label>
+            <label>Consultation fee in MAD<input name="fees" type="number" min="0" step="0.01" [(ngModel)]="profile.fees" required></label>
           </div>
-        </div>
+          <label class="wide">Office address<textarea name="officeAddress" [(ngModel)]="profile.officeAddress" rows="3" placeholder="Street, building, and details patients need to find you"></textarea></label>
+        </section>
+        <div class="save-row"><button type="submit" [disabled]="saving || profileForm.invalid">{{ saving ? 'Saving…' : 'Save profile' }}</button></div>
       </div>
-    </div>
- 
-    <!-- RIGHT: Professional & Practice Dossier (Unified Card) -->
-    <div class="lg:col-span-2">
-      <div class="admin-card">
-        
-        <!-- Section: Identity & Practice -->
-        <div class="card-title mb-10 pb-4 border-b border-[#e2e8f0]">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2caea9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /><path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-          <span>Professional Credentials & Practice Details</span>
-        </div>
- 
-        <div class="admin-form space-y-10">
-          
-          <!-- Identity Group -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Given Name</label>
-              <input type="text" [(ngModel)]="profile.name" class="admin-input font-bold">
-            </div>
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Family Name</label>
-              <input type="text" [(ngModel)]="profile.lastName" class="admin-input font-bold">
-            </div>
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Direct Contact</label>
-              <input type="text" [(ngModel)]="profile.phone" class="admin-input" placeholder="+212 ...">
-            </div>
-          </div>
-
-          <!-- Practice Parameters Group -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Service Zone</label>
-              <select [(ngModel)]="profile.cityId" class="admin-input font-bold">
-                 <option [ngValue]="0" disabled>Select Zone</option>
-                 <option *ngFor="let city of cities" [ngValue]="city.id">{{ city.cityName }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Consult Fee (MAD)</label>
-              <input type="number" [(ngModel)]="profile.fees" class="admin-input font-black text-[#2caea9]">
-            </div>
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Experience (Yrs)</label>
-              <input type="number" [(ngModel)]="profile.experience" min="0" class="admin-input font-bold">
-            </div>
-          </div>
-
-          <!-- Bio & Address Group -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#e2e8f0]">
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Professional Biography</label>
-              <textarea [(ngModel)]="profile.bio" rows="4" class="admin-input leading-relaxed" placeholder="Summarize your clinical expertise..."></textarea>
-            </div>
-            <div class="form-group">
-              <label class="form-label text-[10px] uppercase tracking-widest text-slate-500 font-black">Clinical Office Address</label>
-              <textarea [(ngModel)]="profile.officeAddress" rows="4" class="admin-input leading-relaxed" placeholder="Complete institutional or private practice address..."></textarea>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
+    </form>
+  }
+</section>
