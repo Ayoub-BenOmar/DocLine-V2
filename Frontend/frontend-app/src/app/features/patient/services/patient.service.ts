@@ -26,7 +26,7 @@ export interface AppointmentResponseDto {
     providedIn: 'root'
 })
 export class PatientService {
-    private apiUrl = 'http://localhost:8080/api/patient';
+    private apiUrl = '/api/patient';
 
     constructor(private http: HttpClient) { }
 

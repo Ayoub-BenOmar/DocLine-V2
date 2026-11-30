@@ -1,18 +1,19 @@
 <div class="page-container">
   <header class="page-header">
-    <h1 class="page-title">Clinical Sessions</h1>
+    <h1 class="page-title">Appointments</h1>
     <p class="page-subtitle">Track your medical engagements and historical health record.</p>
   </header>
+  <app-inline-feedback />
 
   <!-- Loading State -->
   <div *ngIf="loading" class="flex flex-col items-center justify-center py-20">
-    <div class="w-12 h-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
+    <div class="w-12 h-12 border-4 border-[var(--workspace-accent)] border-t-transparent rounded-full animate-spin"></div>
     <span class="text-slate-500 font-medium italic mt-4">Retrieving clinical history...</span>
   </div>
 
   <ng-container *ngIf="!loading">
     <!-- Debug Info -->
-    <!--<div style="background: #0d1117; border: 1px solid #30363d; padding: 12px; margin-bottom: 20px; border-radius: 8px; color: #8b949e; font-size: 12px;">
+    <!--<div style="background: var(--workspace-ink); border: 1px solid #30363d; padding: 12px; margin-bottom: 20px; border-radius: 8px; color: #8b949e; font-size: 12px;">
       <div>Debug: upcomingAppointments.length = {{ upcomingAppointments.length }}</div>
       <div>Debug: pastAppointments.length = {{ pastAppointments.length }}</div>
       <div>Debug: activeTab = {{ activeTab }}</div>
@@ -35,14 +36,14 @@
     <!-- Upcoming Appointments Registry -->
     <div *ngIf="activeTab === 'upcoming'" class="admin-card animate-in fade-in duration-300">
       <div *ngIf="upcomingAppointments.length === 0" class="flex flex-col items-center justify-center py-24 text-center">
-        <div class="w-20 h-20 bg-[#f8fafc] rounded-3xl flex items-center justify-center mb-6 border border-[#e2e8f0]">
+        <div class="w-20 h-20 bg-[var(--workspace-paper)] rounded-3xl flex items-center justify-center mb-6 border border-[var(--workspace-line)]">
           <span class="text-3xl">📅</span>
         </div>
-        <h3 class="text-xl font-bold text-[#0d1117] mb-2">No Active Engagements</h3>
+        <h3 class="text-xl font-bold text-[var(--workspace-ink)] mb-2">No Active Engagements</h3>
         <p class="text-slate-500 max-w-sm mb-8">You don't have any upcoming clinical sessions scheduled at this time.</p>
-        <button routerLink="/doctors" class="btn-action btn-primary py-3 px-8">
+        <a routerLink="/doctors" class="btn-action btn-primary py-3 px-8">
           Find a Specialist
-        </button>
+        </a>
       </div>
 
       <div *ngIf="upcomingAppointments.length > 0" class="overflow-x-auto">
@@ -57,22 +58,22 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[#f8fafc] transition-colors">
+            <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[var(--workspace-paper)] transition-colors">
               <td>
                 <div class="flex items-center gap-4">
                   <div class="avatar-cell">{{ apt.doctorName.charAt(0) }}</div>
                   <div>
-                    <div class="font-bold text-[#0d1117]">{{ apt.doctorName }}</div>
+                    <div class="font-bold text-[var(--workspace-ink)]">{{ apt.doctorName }}</div>
                     <div class="text-xs text-slate-500 font-medium">{{ apt.speciality }}</div>
                   </div>
                 </div>
               </td>
               <td>
-                <div class="text-sm italic text-[#64748b]">"{{ apt.reason }}"</div>
+                <div class="text-sm italic text-[var(--color-text-muted)]">"{{ apt.reason }}"</div>
               </td>
               <td>
-                <div class="font-bold text-[#0d1117]">{{ apt.date }}</div>
-                <div class="text-xs font-black text-[#2caea9] mt-1">{{ apt.time }}</div>
+                <div class="font-bold text-[var(--workspace-ink)]">{{ apt.date }}</div>
+                <div class="text-xs font-black text-[var(--workspace-accent)] mt-1">{{ apt.time }}</div>
               </td>
               <td>
                 <span [class]="'status-pill status-pending'">
@@ -114,10 +115,10 @@
           </thead>
           <tbody>
             <tr *ngFor="let apt of pastAppointments" class="opacity-80 hover:opacity-100 transition-opacity">
-              <td class="font-bold text-[#0d1117]">{{ apt.doctorName }}</td>
-              <td class="text-sm text-[#64748b]">{{ apt.reason }}</td>
+              <td class="font-bold text-[var(--workspace-ink)]">{{ apt.doctorName }}</td>
+              <td class="text-sm text-[var(--color-text-muted)]">{{ apt.reason }}</td>
               <td>
-                <div class="text-[#0d1117]">{{ apt.date }}</div>
+                <div class="text-[var(--workspace-ink)]">{{ apt.date }}</div>
                 <div class="text-[10px] uppercase font-black text-slate-500">{{ apt.time }}</div>
               </td>
               <td>
@@ -126,7 +127,7 @@
                 </span>
               </td>
               <td class="text-right">
-                <button *ngIf="apt.status === 'COMPLETED'" (click)="downloadReport(apt)" class="text-xs font-black text-[#2caea9] uppercase tracking-widest hover:text-white transition flex items-center gap-2 justify-end">
+                <button *ngIf="apt.status === 'COMPLETED'" (click)="downloadReport(apt)" class="text-xs font-black text-[var(--workspace-accent)] uppercase tracking-widest hover:text-white transition flex items-center gap-2 justify-end">
                   <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                   Report
                 </button>
@@ -139,17 +140,17 @@
   </ng-container>
 
   <!-- Professional CTA -->
-  <div *ngIf="!loading" class="mt-12 p-10 bg-linear-to-br from-white to-[#f8fafc] rounded-3xl border border-[#e2e8f0] shadow-sm relative overflow-hidden">
+  <div *ngIf="!loading" class="mt-12 p-10 bg-linear-to-br from-white to-[var(--workspace-paper)] rounded-3xl border border-[var(--workspace-line)] shadow-sm relative overflow-hidden">
     <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
       <div class="text-center md:text-left">
-        <h3 class="text-2xl font-black text-[#0d1117] mb-3">Initiate New Clinical Protocol</h3>
-        <p class="text-[#64748b] max-w-lg">Browse our directory of globally recognized medical specialists and secure your next session instantly.</p>
+        <h3 class="text-2xl font-black text-[var(--workspace-ink)] mb-3">Initiate New Clinical Protocol</h3>
+        <p class="text-[var(--color-text-muted)] max-w-lg">Browse our directory of globally recognized medical specialists and secure your next session instantly.</p>
       </div>
-      <button routerLink="/doctors" class="btn-premium py-4 px-10 rounded-2xl">
+      <a routerLink="/doctors" class="btn-premium py-4 px-10 rounded-2xl">
         👨‍⚕️ Explore Specialists
-      </button>
+      </a>
     </div>
-    <div class="absolute top-0 right-0 w-64 h-64 bg-[#2caea9] opacity-5 blur-[120px]"></div>
+    <div class="absolute top-0 right-0 w-64 h-64 bg-[var(--workspace-accent)] opacity-5 blur-[120px]"></div>
   </div>
 </div>
 
@@ -158,19 +159,19 @@
   <div class="modal-content animate-in zoom-in-95 duration-200" (click)="$event.stopPropagation()">
     <header class="modal-header">
       <div>
-        <div class="text-[#2caea9] text-[10px] font-black uppercase tracking-widest mb-1">Clinical Protocol</div>
-        <h2 class="modal-title">Schedule Session</h2>
+        <div class="text-[var(--workspace-accent)] text-[10px] font-black uppercase tracking-widest mb-1">Clinical Protocol</div>
+        <h2 class="modal-title">Schedule an appointment</h2>
       </div>
-      <button (click)="closeBookingModal()" class="text-[#64748b] hover:text-[#0d1117] transition" style="font-size: 24px; line-height: 1;">✕</button>
+      <button (click)="closeBookingModal()" class="text-[var(--color-text-muted)] hover:text-[var(--workspace-ink)] transition" style="font-size: 24px; line-height: 1;">✕</button>
     </header>
 
     <div class="modal-body space-y-8">
-      <div class="p-4 bg-[#f8fafc] rounded-2xl border border-[#e2e8f0] flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-[#2caea9] flex items-center justify-center font-bold text-white text-lg">
+      <div class="p-4 bg-[var(--workspace-paper)] rounded-2xl border border-[var(--workspace-line)] flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-[var(--workspace-accent)] flex items-center justify-center font-bold text-white text-lg">
           {{ selectedDoctor?.name?.charAt(0) }}
         </div>
         <div>
-          <div class="font-bold text-[#0d1117]">{{ selectedDoctor?.name }}</div>
+          <div class="font-bold text-[var(--workspace-ink)]">{{ selectedDoctor?.name }}</div>
           <div class="text-xs text-slate-500 font-medium">{{ selectedDoctor?.speciality }} • MAD {{ selectedDoctor?.fees }}</div>
         </div>
       </div>
@@ -188,13 +189,14 @@
             class="admin-input"
 
             required>
+          <app-inline-feedback location="date" />
         </div>
 
         <!-- Time Slots Selection -->
         <div *ngIf="bookingData.selectedDate">
           <label class="admin-label">Select Time Slot (9:00 AM - 12:00 PM)</label>
           <div *ngIf="slotsLoading" class="py-6 text-center">
-            <div class="inline-block w-8 h-8 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
+            <div class="inline-block w-8 h-8 border-4 border-[var(--workspace-accent)] border-t-transparent rounded-full animate-spin"></div>
             <p class="text-slate-400 font-medium italic mt-3">Loading available slots...</p>
           </div>
           <div *ngIf="!slotsLoading && availableSlots.length > 0" class="slots-grid">
@@ -221,7 +223,7 @@
           <textarea
             [(ngModel)]="bookingData.reason"
             rows="4"
-            class="admin-input"
+            class="resize-none admin-input"
             placeholder="Please describe your symptoms or reason for this appointment..."
 
             required></textarea>
@@ -229,12 +231,13 @@
       </div>
     </div>
 
-    <footer class="modal-footer">
+    <app-inline-feedback location="booking" />
+<footer class="modal-footer">
       <button (click)="closeBookingModal()" class="btn-action btn-secondary flex-1 py-3 justify-center" style="background-color: #30363d; color: #f0f6fc; border: 1px solid #444c56; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; margin-right: 8px;">Discard</button>
       <button (click)="bookAppointment()"
               [disabled]="bookingLoading || !bookingData.selectedDate || !bookingData.selectedTime || !bookingData.reason"
               class="btn-action btn-primary flex-1 py-3 justify-center"
-              style="background-color: #2caea9; color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none;">
+              style="background-color: var(--workspace-accent); color: white; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none;">
         {{ bookingLoading ? 'Processing...' : 'Secure Session' }}
       </button>
     </footer>

@@ -1,51 +1,57 @@
-<div class="dashboard-container">
+<div class="dashboard-container" data-overview="patient">
   <header class="dashboard-header">
-    <h1 class="dashboard-title">Welcome Home! 👋</h1>
-    <p class="dashboard-subtitle">Monitoring your personalized health journey and clinical schedule.</p>
+    <span class="workspace-kicker">Patient workspace</span>
+    <h1 class="dashboard-title">Your appointments</h1>
+    <p class="dashboard-subtitle">Review upcoming visits and your appointment history.</p>
   </header>
+
+  <div *ngIf="!loading && loadFailed" class="workspace-load-error">
+    <p role="status">Your appointments could not be loaded.</p>
+    <button type="button" class="btn-cancel-admin" (click)="loadDashboard()">Try again</button>
+  </div>
  
   <!-- Loading State -->
   <div *ngIf="loading" class="flex flex-col items-center justify-center py-20">
-    <div class="w-12 h-12 border-4 border-[#2caea9] border-t-transparent rounded-full animate-spin"></div>
+    <div class="w-12 h-12 border-4 border-[var(--workspace-accent)] border-t-transparent rounded-full animate-spin"></div>
     <span class="text-slate-500 font-medium italic mt-4">Synchronizing medical data...</span>
   </div>
  
-  <ng-container *ngIf="!loading">
+  <ng-container *ngIf="!loading && !loadFailed">
     <!-- Statistics Overview Grid -->
     <div class="stats-overview-grid">
       <div class="stat-item-card">
-        <span class="stat-item-label">Total Engagements</span>
+        <span class="stat-item-label">Total appointments</span>
         <span class="stat-item-value">{{ totalAppointments }}</span>
       </div>
       <div class="stat-item-card">
-        <span class="stat-item-label">Upcoming Sessions</span>
+        <span class="stat-item-label">Upcoming visits</span>
         <span class="stat-item-value accent">{{ upcomingCount }}</span>
       </div>
       <div class="stat-item-card">
-        <span class="stat-item-label">Completed Protocols</span>
+        <span class="stat-item-label">Past appointments</span>
         <span class="stat-item-value">{{ pastAppointments.length }}</span>
       </div>
     </div>
  
     <div class="dashboard-main-content">
-      <!-- Upcoming Sessions (Left) -->
+      <!-- Upcoming visits (Left) -->
       <div class="admin-card">
         <div class="card-title">
           <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          <span>Active Clinical Queue</span>
+          <span>Upcoming appointments</span>
         </div>
  
         <div *ngIf="upcomingAppointments.length === 0" class="flex flex-col items-center justify-center py-10 text-center">
-          <div class="w-16 h-16 bg-[#f8fafc] rounded-full flex items-center justify-center mb-4 border border-[#e2e8f0]">
+          <div class="w-16 h-16 bg-[var(--workspace-paper)] rounded-full flex items-center justify-center mb-4 border border-[var(--workspace-line)]">
             <span class="text-2xl">📭</span>
           </div>
           <p class="text-slate-500 text-sm mb-6">No clinical sessions scheduled in your current queue.</p>
-          <button routerLink="/doctors" class="btn-premium">
-            Browse Specialists
-          </button>
+          <a routerLink="/doctors" class="btn-premium">
+            Find doctors
+          </a>
         </div>
  
-        <div *ngIf="upcomingAppointments.length > 0" class="overflow-hidden rounded-xl border border-[#e2e8f0] bg-white">
+        <div *ngIf="upcomingAppointments.length > 0" class="overflow-hidden rounded-xl border border-[var(--workspace-line)] bg-white">
           <table class="mini-table">
             <thead>
               <tr>
@@ -55,16 +61,16 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[#f8fafc] transition-colors">
-                <td class="font-bold text-[#0d1117]">{{ apt.doctorName }}</td>
+              <tr *ngFor="let apt of upcomingAppointments" class="hover:bg-[var(--workspace-paper)] transition-colors">
+                <td class="font-bold text-[var(--workspace-ink)]">{{ apt.doctorName }}</td>
                 <td>
-                  <div class="text-[#0d1117]">{{ apt.date }}</div>
-                  <div class="text-xs text-[#2caea9] mt-0.5">{{ apt.time }}</div>
+                  <div class="text-[var(--workspace-ink)]">{{ apt.date }}</div>
+                  <div class="text-xs text-[var(--workspace-accent)] mt-0.5">{{ apt.time }}</div>
                 </td>
                 <td class="text-right">
-                  <button routerLink="/patient/appointments" class="text-xs font-black text-[#2caea9] uppercase tracking-widest hover:text-[#238f8a] transition">
+                  <a routerLink="/patient/appointments" class="text-xs font-black text-[var(--workspace-accent)] uppercase tracking-widest hover:text-[var(--workspace-hover)] transition">
                     View Dossier
-                  </button>
+                  </a>
                 </td>
               </tr>
             </tbody>
@@ -77,30 +83,30 @@
         <div class="admin-card">
             <div class="card-title">
               <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-              <span>Health Protocol</span>
+              <span>Quick links</span>
             </div>
     
             <div class="quick-actions-grid">
-              <div routerLink="/doctors" class="action-card group">
-                <div class="action-icon-circle group-hover:border-[#2caea9] transition-colors">👨‍⚕️</div>
-                <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Browse</span>
-              </div>
-              <div routerLink="/patient/appointments" class="action-card group">
-                <div class="action-icon-circle group-hover:border-[#2caea9] transition-colors">📋</div>
-                <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Registry</span>
-              </div>
-              <div routerLink="/patient/profile" class="action-card group">
-                <div class="action-icon-circle group-hover:border-[#2caea9] transition-colors">👤</div>
-                <span class="text-xs font-bold text-[#64748b] uppercase tracking-widest">Profile</span>
-              </div>
+              <a routerLink="/doctors" class="action-card group">
+                <div class="action-icon-circle group-hover:border-[var(--workspace-accent)] transition-colors">👨‍⚕️</div>
+                <span class="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-widest">Browse</span>
+              </a>
+              <a routerLink="/patient/appointments" class="action-card group">
+                <div class="action-icon-circle group-hover:border-[var(--workspace-accent)] transition-colors">📋</div>
+                <span class="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-widest">Appointments</span>
+              </a>
+              <a routerLink="/patient/profile" class="action-card group">
+                <div class="action-icon-circle group-hover:border-[var(--workspace-accent)] transition-colors">👤</div>
+                <span class="text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-widest">Profile</span>
+              </a>
             </div>
     
-            <div class="mt-8 p-4 bg-[#2caea9]/5 rounded-2xl border border-[#2caea9]/20">
-              <h4 class="text-xs font-black text-[#2caea9] uppercase tracking-widest mb-2">Next Step</h4>
-              <p class="text-[11px] text-[#64748b] leading-relaxed mb-4">Complete your medical profile to help specialists understand your clinical history better.</p>
-              <button routerLink="/patient/profile" class="text-[10px] font-black text-[#0d1117] uppercase tracking-widest hover:text-[#2caea9] transition">
+            <div class="mt-8 p-4 bg-[var(--workspace-accent)]/5 rounded-2xl border border-[var(--workspace-accent)]/20">
+              <h4 class="text-xs font-black text-[var(--workspace-accent)] uppercase tracking-widest mb-2">Next Step</h4>
+              <p class="text-[11px] text-[var(--color-text-muted)] leading-relaxed mb-4">Complete your medical profile to help specialists understand your clinical history better.</p>
+              <a routerLink="/patient/profile" class="text-[10px] font-black text-[var(--workspace-ink)] uppercase tracking-widest hover:text-[var(--workspace-accent)] transition">
                 Update Profile →
-              </button>
+              </a>
             </div>
           </div>
       </div>

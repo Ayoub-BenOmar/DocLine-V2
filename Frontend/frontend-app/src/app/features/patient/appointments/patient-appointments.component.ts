@@ -1,20 +1,24 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { InlineFeedbackComponent } from '../../../shared/components/inline-feedback/inline-feedback.component';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute } from '@angular/router';
 import { PatientService, AppointmentResponseDto } from '../services/patient.service';
 import { PublicService } from '../../../core/services/public.service';
-import { NotificationService } from '../../../core/services/notification.service';
+import { InlineFeedbackService } from '../../../core/services/inline-feedback.service';
 import jsPDF from 'jspdf';
 
 @Component({
     selector: 'app-patient-appointments',
     standalone: true,
-    imports: [CommonModule, RouterModule, FormsModule],
+    imports: [CommonModule, RouterModule, FormsModule, InlineFeedbackComponent],
+    providers: [InlineFeedbackService],
     templateUrl: './patient-appointments.component.html',
     styleUrl: './patient-appointments.component.css'
 })
 export class PatientAppointmentsComponent implements OnInit {
+    private readonly confirmation = inject(ConfirmationService);
     doctorId: number | null = null;
     upcomingAppointments: any[] = [];
     pastAppointments: any[] = [];
@@ -39,7 +43,7 @@ export class PatientAppointmentsComponent implements OnInit {
         private patientService: PatientService,
         private publicService: PublicService,
         private cdr: ChangeDetectorRef,
-        private notificationService: NotificationService
+        private feedback: InlineFeedbackService
     ) { }
 
     ngOnInit(): void {
@@ -182,6 +186,8 @@ export class PatientAppointmentsComponent implements OnInit {
     }
 
     resetBookingForm(): void {
+        this.feedback.clear('booking');
+        this.feedback.clear('date');
         this.bookingData = {
             selectedDate: '',
             selectedTime: '',
@@ -191,13 +197,11 @@ export class PatientAppointmentsComponent implements OnInit {
     }
 
     onDateSelected(): void {
+      this.feedback.clear('date');
         if (!this.bookingData.selectedDate) return;
 
         if (!this.isWeekday(this.bookingData.selectedDate)) {
-            this.notificationService.warning(
-                'Invalid Date',
-                'Please select a weekday (Monday-Friday)'
-            );
+            this.feedback.warning('Please select a weekday (Monday-Friday)', 'date');
             this.bookingData.selectedDate = '';
             this.cdr.detectChanges();
             return;
@@ -220,10 +224,7 @@ export class PatientAppointmentsComponent implements OnInit {
                     console.error('Slots response is not an array:', slots);
                     this.availableSlots = [];
                     this.slotsLoading = false;
-                    this.notificationService.error(
-                        'Response Error',
-                        'Unexpected response format from server'
-                    );
+                    this.feedback.error('Unexpected response format from server', 'date');
                     this.cdr.detectChanges();
                     return;
                 }
@@ -252,10 +253,7 @@ export class PatientAppointmentsComponent implements OnInit {
                 console.log('Formatted and filtered slots:', this.availableSlots);
 
                 if (this.availableSlots.length === 0) {
-                    this.notificationService.warning(
-                        'No Slots Available',
-                        'No available slots for this date. Please choose another date.'
-                    );
+                    this.feedback.warning('No available slots for this date. Please choose another date.', 'date');
                 }
 
                 this.slotsLoading = false;
@@ -281,21 +279,16 @@ export class PatientAppointmentsComponent implements OnInit {
                     errorMsg = err.error.message;
                 }
 
-                this.notificationService.error(
-                    'Failed to Load Slots',
-                    errorMsg
-                );
+                this.feedback.error(errorMsg, 'date');
                 this.cdr.detectChanges();
             }
         });
     }
 
     bookAppointment(): void {
+      this.feedback.clear('booking');
       if (!this.bookingData.selectedDate || !this.bookingData.selectedTime || !this.bookingData.reason) {
-        this.notificationService.warning(
-          'Incomplete Form',
-          'Please fill in all fields before submitting'
-        );
+        this.feedback.warning('Please fill in all fields before submitting', 'booking');
         return;
       }
 
@@ -338,9 +331,7 @@ export class PatientAppointmentsComponent implements OnInit {
           next: (response) => {
             console.log('Appointment rescheduled:', response);
             this.bookingLoading = false;
-            this.notificationService.success(
-              'Appointment Rescheduled',
-              `Your appointment with ${this.selectedDoctor?.name} has been successfully rescheduled!`
+            this.feedback.success(`Your appointment with ${this.selectedDoctor?.name} has been successfully rescheduled!`
             );
             this.closeBookingModal();
             this.rescheduleAppointmentId = null;
@@ -351,10 +342,7 @@ export class PatientAppointmentsComponent implements OnInit {
             console.error('Error rescheduling appointment:', err);
             this.bookingLoading = false;
             const errorMsg = err.error?.message || 'Please try again';
-            this.notificationService.error(
-              'Rescheduling Failed',
-              errorMsg
-            );
+            this.feedback.error(errorMsg, 'booking');
             this.cdr.detectChanges();
           }
         });
@@ -363,9 +351,7 @@ export class PatientAppointmentsComponent implements OnInit {
           next: (response) => {
             console.log('Appointment booked:', response);
             this.bookingLoading = false;
-            this.notificationService.success(
-              'Appointment Confirmed',
-              `Your appointment with ${this.selectedDoctor?.name} has been successfully booked!`
+            this.feedback.success(`Your appointment with ${this.selectedDoctor?.name} has been successfully booked!`
             );
             this.closeBookingModal();
             this.loadAppointments();
@@ -375,10 +361,7 @@ export class PatientAppointmentsComponent implements OnInit {
             console.error('Error booking appointment:', err);
             this.bookingLoading = false;
             const errorMsg = err.error?.message || 'Please try again';
-            this.notificationService.error(
-              'Booking Failed',
-              errorMsg
-            );
+            this.feedback.error(errorMsg, 'booking');
             this.cdr.detectChanges();
           }
         });
@@ -391,8 +374,8 @@ export class PatientAppointmentsComponent implements OnInit {
         this.cdr.detectChanges();
     }
 
-    cancelAppointment(appointment: any): void {
-        if (!confirm(`Are you sure you want to cancel the appointment with ${appointment.doctorName}?`)) {
+    async cancelAppointment(appointment: any): Promise<void> {
+        if (!(await this.confirmation.ask('Cancel appointment', `Cancel your visit with ${appointment.doctorName} and release the time slot.`))) {
             return;
         }
 
@@ -400,9 +383,7 @@ export class PatientAppointmentsComponent implements OnInit {
         this.patientService.cancelAppointment(appointment.id).subscribe({
             next: (response) => {
                 console.log('Appointment cancelled:', response);
-                this.notificationService.success(
-                    'Appointment Cancelled',
-                    `Your appointment with ${appointment.doctorName} has been cancelled`
+                this.feedback.success(`Your appointment with ${appointment.doctorName} has been cancelled`
                 );
                 this.loadAppointments();
                 this.cdr.detectChanges();
@@ -410,9 +391,7 @@ export class PatientAppointmentsComponent implements OnInit {
             error: (err) => {
                 console.error('Error cancelling appointment:', err);
                 const errorMsg = err.error?.message || 'Failed to cancel appointment';
-                this.notificationService.error(
-                    'Cancellation Failed',
-                    errorMsg
+                this.feedback.error(errorMsg
                 );
                 this.cdr.detectChanges();
             }
@@ -441,9 +420,7 @@ export class PatientAppointmentsComponent implements OnInit {
         const pageWidth = doc.internal.pageSize.width;
 
         if (!appointment.doctorNote) {
-            this.notificationService.warning(
-                'Report Not Available',
-                'Medical report is not available yet.'
+            this.feedback.warning('Medical report is not available yet.'
             );
             return;
         }

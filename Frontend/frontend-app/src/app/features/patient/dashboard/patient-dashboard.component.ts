@@ -16,6 +16,7 @@ export class PatientDashboardComponent implements OnInit {
     totalAppointments = 0;
     upcomingCount = 0;
     loading = true;
+    loadFailed = false;
 
     constructor(private patientService: PatientService, private cdr: ChangeDetectorRef) { }
 
@@ -25,11 +26,11 @@ export class PatientDashboardComponent implements OnInit {
 
     loadDashboard(): void {
         this.loading = true;
+        this.loadFailed = false;
         this.cdr.detectChanges();
 
         this.patientService.getAppointments().subscribe({
             next: (appointments) => {
-                console.log('Dashboard appointments loaded:', appointments);
                 const now = new Date();
 
 
@@ -50,6 +51,7 @@ export class PatientDashboardComponent implements OnInit {
             },
             error: (err) => {
                 console.error('Error loading appointments:', err);
+                this.loadFailed = true;
                 this.upcomingAppointments = [];
                 this.pastAppointments = [];
                 this.totalAppointments = 0;

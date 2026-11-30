@@ -69,20 +69,20 @@
   width: 100%;
   height: 100%;
   border-radius: 40px;
-  background-color: #0d1117;
+  background-color: var(--workspace-ink);
   border: 4px solid #30363d;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 64px;
-  color: #2caea9;
+  color: var(--workspace-accent);
 }
 
 .status-badge {
   position: absolute;
   bottom: -10px;
   right: -10px;
-  background-color: #2caea9;
+  background-color: var(--workspace-accent);
   color: white;
   padding: 6px 16px;
   border-radius: 12px;
@@ -90,7 +90,7 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 1px;
-  box-shadow: 0 4px 12px rgba(44, 174, 169, 0.4);
+  box-shadow: 0 4px 12px rgba(59, 76, 173, 0.4);
 }
 
 /* Admin Card & Form */
@@ -112,7 +112,7 @@
 }
 
 .card-title svg {
-  color: #2caea9;
+  color: var(--workspace-accent);
 }
 
 .admin-form {
@@ -135,7 +135,7 @@
 }
 
 .admin-input {
-  background-color: #0d1117;
+  background-color: var(--workspace-ink);
   border: 1px solid #30363d;
   border-radius: 12px;
   padding: 14px 18px;
@@ -148,8 +148,8 @@
 
 .admin-input:focus {
   outline: none;
-  border-color: #2caea9;
-  box-shadow: 0 0 0 3px rgba(44, 174, 169, 0.1);
+  border-color: var(--workspace-accent);
+  box-shadow: 0 0 0 3px rgba(59, 76, 173, 0.1);
 }
 
 .admin-input:disabled {
@@ -178,8 +178,8 @@
 }
 
 .checkbox-custom.checked {
-  background-color: #2caea9;
-  border-color: #2caea9;
+  background-color: var(--workspace-accent);
+  border-color: var(--workspace-accent);
 }
 
 /* Buttons */
@@ -197,14 +197,14 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #2caea9 0%, #1a7f7b 100%);
+  background: linear-gradient(135deg, var(--workspace-accent) 0%, #1a7f7b 100%);
   color: white;
-  box-shadow: 0 4px 15px rgba(44, 174, 169, 0.2);
+  box-shadow: 0 4px 15px rgba(59, 76, 173, 0.2);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(44, 174, 169, 0.4);
+  box-shadow: 0 8px 25px rgba(59, 76, 173, 0.4);
 }
 
 .btn-outline {
