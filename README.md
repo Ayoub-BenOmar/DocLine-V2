@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Frontend/frontend-app/public/DocLine_Logo.png" alt="DocLine Logo" width="200"/>
+  <img src="Frontend/frontend-app/public/docline-primary-wordmark.png" alt="DocLine Logo" width="200"/>
 </p>
 
 <h1 align="center">DocLine</h1>
@@ -109,13 +109,35 @@ cp .env.example .env
 # Edit .env with your configuration
 
 # Start all services
-docker-compose up -d
+docker compose up -d --build
 ```
 
 Access the application:
 - Frontend: http://localhost:4200
 - Backend API: http://localhost:8080
 - PostgreSQL: localhost:5432
+
+After changing the code, run `docker compose up -d --build` from the project root. The frontend and backend are built into images, so restarting existing images alone will serve the previous build. Compose keeps the existing database volume.
+
+To list administrator accounts without reading password hashes, open PostgreSQL from the project root:
+
+```powershell
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+```sql
+SELECT id, email, is_activated, is_suspended
+FROM users
+WHERE role = 'ROLE_ADMIN';
+```
+
+If the query returns no rows, run this from PowerShell to create the first administrator. The script prompts privately for a password and refuses to create a second administrator.
+
+```powershell
+.\scripts\New-DocLineAdmin.ps1
+```
+
+Sign in at http://localhost:4200/auth/login with the email and password you entered.
 
 ### Manual Setup
 
